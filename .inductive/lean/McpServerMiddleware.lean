@@ -1,3 +1,6 @@
 import McpServerMiddleware.Types
 import McpServerMiddleware.Code
 import McpServerMiddleware.Link
+import McpServerMiddleware.Specgen
+import McpServerMiddleware.Proof.HostHeaderMissingRejected
+import McpServerMiddleware.Proof.OriginHeaderAbsentAllowed
