@@ -1,0 +1,24 @@
+# Lean verification targets for MCP TypeScript SDK security and protocol-era modules.
+[lean]
+packages = [".inductive/lean"]
+
+# Host and Origin header validation middleware (DNS rebinding and CSRF protection).
+[[lean.emit]]
+roots = [
+  "packages/server/src/server/middleware/hostHeaderValidation.ts",
+  "packages/server/src/server/middleware/originValidation.ts",
+]
+tsconfig = "packages/server/tsconfig.json"
+out = ".inductive/lean/McpServerMiddleware"
+module = "McpServerMiddleware"
+umbrella = false
+
+# MCP protocol era separation (legacy vs modern 2026-07-28+ revisions).
+[[lean.emit]]
+roots = [
+  "packages/core-internal/src/shared/protocolEras.ts",
+]
+tsconfig = "packages/core-internal/tsconfig.json"
+out = ".inductive/lean/McpProtocolEras"
+module = "McpProtocolEras"
+umbrella = false

@@ -1,0 +1,6 @@
+{
+  "name": "specgen-claude-code",
+  "version": "0.1.0",
+  "description": "A pane that shows a specgen project's intent cards and trusted boundaries, and records decisions on pending cards and model reviews",
+  "types": "./types/index.d.ts"
+}

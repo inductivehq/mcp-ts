@@ -1,0 +1,59 @@
+{
+  "trustedBoundaries": [],
+  "cards": [
+    {
+      "id": "01a2455a-b886-757f-a752-03b1ee2adf60",
+      "slug": "protocol-era-version-partition",
+      "claim": "legacyProtocolVersions returns only versions strictly before '2026-07-28' and modernProtocolVersions returns only versions greater than or equal to '2026-07-28', each preserving the input list's order.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-d7d9-73d2-aa26-c6e2132b0764",
+      "slug": "host-header-missing-rejected",
+      "claim": "Host header validation rejects a missing, null, undefined, or empty Host header with ok false and error code missing_host.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-d8c3-738d-a9f7-2df0bec7ce05",
+      "slug": "host-header-allowlist-enforced",
+      "claim": "Host header validation accepts a Host header only when it parses as an HTTP URL whose hostname appears in the allowed hostnames list, returning ok true with that parsed hostname; otherwise it rejects with ok false and error code invalid_host_header or invalid_host.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-d9b3-717d-b20c-a1bfc44bbfd2",
+      "slug": "host-header-response-403",
+      "claim": "hostHeaderValidationResponse returns undefined when the request's Host header passes validateHostHeader, and returns a 403 JSON-RPC 2.0 error response with code -32000 and id null when validation fails.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-da9d-754f-bfb7-4ff22807c701",
+      "slug": "origin-header-absent-allowed",
+      "claim": "Origin header validation allows requests with a missing, null, undefined, or empty Origin header, returning ok true.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-db87-77f9-8b21-045271c0c613",
+      "slug": "origin-header-deny-on-failure",
+      "claim": "Origin header validation rejects any present Origin header that cannot be parsed as a URL or whose parsed hostname is empty (including opaque null origins) with ok false and error code invalid_origin_header.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-dc86-736d-acf9-4eadd04a0138",
+      "slug": "origin-header-allowlist-and-scheme-rules",
+      "claim": "Origin header validation accepts a parsed Origin with a non-empty hostname only when its hostname is in the allowlist or its non-HTTP(S) scheme matches a '<scheme>//*' wildcard in the allowlist; http://* and https://* wildcards are never honored, and disallowed origins fail with error code invalid_origin.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-dd78-72b7-8118-7305dbc01611",
+      "slug": "origin-header-response-403",
+      "claim": "originValidationResponse returns undefined when the request's Origin header passes validateOriginHeader, and returns a 403 JSON-RPC 2.0 error response with code -32000 and id null when validation fails.",
+      "decision": "accepted"
+    },
+    {
+      "id": "01a2455a-de6b-7709-ae69-deb9d33e624e",
+      "slug": "protocol-era-boundary",
+      "claim": "isModernProtocolVersion returns true if and only if the protocol version string is greater than or equal to '2026-07-28' in UTF-16 lexicographic order.",
+      "decision": "accepted"
+    }
+  ]
+}
