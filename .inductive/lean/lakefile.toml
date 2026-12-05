@@ -1,0 +1,16 @@
+name = "mcp_ts_sdk"
+defaultTargets = [
+  "McpServerMiddleware",
+  "McpProtocolEras",
+]
+packagesDir = "../../../inductive/InductiveLean/.lake/packages"
+
+[[require]]
+name = "InductiveLean"
+path = "../../../inductive/InductiveLean"
+
+[[lean_lib]]
+name = "McpServerMiddleware"
+
+[[lean_lib]]
+name = "McpProtocolEras"
