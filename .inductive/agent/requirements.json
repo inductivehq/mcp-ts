@@ -1,5 +1,8 @@
 {
-  "trustedBoundaries": [],
+  "trustedBoundaries": [
+    "WHATWG URL parsing (new URL(input), URL.hostname, URL.protocol) is a trusted runtime boundary: new URL(input) throws if and only if input is not a valid URL according to the runtime parser, and when it succeeds, URL.hostname and URL.protocol return the parsed URL's hostname and scheme (with trailing colon). Proofs quantify over an abstract URL parser model via the generated URL.new, URL.hostname, and URL.protocol contracts.",
+    "Web Fetch Request/Headers/Response APIs (Request.headers, Headers.get, Response.json) are a trusted runtime boundary: req.headers.get(name) returns the request's header value for name (or null when absent), and Response.json(data, init) constructs an HTTP JSON Response from the passed JSON body data and response init options. Proofs assume contracts for Request.headers, Headers.get, and Response.json."
+  ],
   "cards": [
     {
       "id": "01a2455a-b886-757f-a752-03b1ee2adf60",

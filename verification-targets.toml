@@ -12,6 +12,7 @@ tsconfig = "packages/server/tsconfig.json"
 out = ".inductive/lean/McpServerMiddleware"
 module = "McpServerMiddleware"
 umbrella = false
+throws = ["URL.new"]
 
 # MCP protocol era separation (legacy vs modern 2026-07-28+ revisions).
 [[lean.emit]]
