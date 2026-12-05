@@ -1,3 +1,11 @@
 import McpServerMiddleware.Types
 import McpServerMiddleware.Code
 import McpServerMiddleware.Link
+import McpServerMiddleware.Proof.Guarantees.HostHeaderAllowlistEnforced
+import McpServerMiddleware.Proof.Guarantees.HostHeaderMissingRejected
+import McpServerMiddleware.Proof.Guarantees.HostHeaderResponseForbidden
+import McpServerMiddleware.Proof.Guarantees.OriginHeaderAbsentAllowed
+import McpServerMiddleware.Proof.Guarantees.OriginHeaderAllowlistAndSchemeRules
+import McpServerMiddleware.Proof.Guarantees.OriginHeaderDeniedOnFailure
+import McpServerMiddleware.Proof.Guarantees.OriginHeaderResponseForbidden
+import McpServerMiddleware.Specgen

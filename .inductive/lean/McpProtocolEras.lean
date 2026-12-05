@@ -1,3 +1,6 @@
 import McpProtocolEras.Types
 import McpProtocolEras.Code
 import McpProtocolEras.Link
+import McpProtocolEras.Specgen
+import McpProtocolEras.Proof.Guarantees.ProtocolEraBoundary
+import McpProtocolEras.Proof.Guarantees.ProtocolEraVersionPartition

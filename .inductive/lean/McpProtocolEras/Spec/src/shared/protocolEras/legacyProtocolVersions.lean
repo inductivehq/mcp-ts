@@ -1,0 +1,24 @@
+import McpProtocolEras.Spec.Intent.Predicates
+import McpProtocolEras.Triple.src.shared.protocolEras.Triples.Defs
+
+namespace McpProtocolEras.src.shared.protocolEras
+open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
+
+@[simp] abbrev legacyProtocolVersions.requires (_ : legacyProtocolVersions.Pre) : Prop := True
+
+@[simp] abbrev legacyProtocolVersions.ensures (s : legacyProtocolVersions.Post) : Prop :=
+  Intent.legacyVersionsInOrder s.old.versions s.ret
+
+@[simp] abbrev legacyProtocolVersions.throws (_ : legacyProtocolVersions.Thrown) : Prop := False
+
+section
+variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
+local bi (IProp GF)
+
+abbrev legacyProtocolVersions.spec : Prop :=
+  ∀ p, legacyProtocolVersions.triple (GF := GF) p legacyProtocolVersions.requires legacyProtocolVersions.ensures
+    legacyProtocolVersions.throws
+
+end
+
+end McpProtocolEras.src.shared.protocolEras
