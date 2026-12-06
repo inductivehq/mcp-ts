@@ -1,4 +1,4 @@
-# Lean verification targets for MCP TypeScript SDK security and protocol-era modules.
+# Verification targets for MCP TypeScript SDK security, middleware, routing, and negotiation modules.
 [lean]
 packages = [".inductive/lean"]
 
@@ -13,12 +13,103 @@ out = ".inductive/lean/McpServerMiddleware"
 module = "McpServerMiddleware"
 umbrella = false
 
-# MCP protocol era separation (legacy vs modern 2026-07-28+ revisions).
+# Node HTTP Host and Origin middleware adapters.
 [[lean.emit]]
 roots = [
-  "packages/core-internal/src/shared/protocolEras.ts",
+  "packages/middleware/node/src/middleware/hostHeaderValidation.ts",
+  "packages/middleware/node/src/middleware/originValidation.ts",
+]
+tsconfig = "packages/middleware/node/tsconfig.json"
+out = ".inductive/lean/McpMiddlewareNode"
+module = "McpMiddlewareNode"
+external = [
+  "server.server.middleware.hostHeaderValidation.validateHostHeader",
+  "server.server.middleware.hostHeaderValidation.localhostAllowedHostnames",
+  "server.server.middleware.originValidation.validateOriginHeader",
+  "server.server.middleware.originValidation.localhostAllowedOrigins",
+]
+umbrella = false
+
+# Express Host and Origin middleware adapters.
+[[lean.emit]]
+roots = [
+  "packages/middleware/express/src/middleware/hostHeaderValidation.ts",
+  "packages/middleware/express/src/middleware/originValidation.ts",
+]
+tsconfig = "packages/middleware/express/tsconfig.json"
+out = ".inductive/lean/McpMiddlewareExpress"
+module = "McpMiddlewareExpress"
+external = [
+  "server.server.middleware.hostHeaderValidation.validateHostHeader",
+  "server.server.middleware.hostHeaderValidation.localhostAllowedHostnames",
+  "server.server.middleware.originValidation.validateOriginHeader",
+  "server.server.middleware.originValidation.localhostAllowedOrigins",
+]
+umbrella = false
+
+# Hono Host and Origin middleware adapters.
+[[lean.emit]]
+roots = [
+  "packages/middleware/hono/src/middleware/hostHeaderValidation.ts",
+  "packages/middleware/hono/src/middleware/originValidation.ts",
+]
+tsconfig = "packages/middleware/hono/tsconfig.json"
+out = ".inductive/lean/McpMiddlewareHono"
+module = "McpMiddlewareHono"
+external = [
+  "server.server.middleware.hostHeaderValidation.validateHostHeader",
+  "server.server.middleware.hostHeaderValidation.localhostAllowedHostnames",
+  "server.server.middleware.originValidation.validateOriginHeader",
+  "server.server.middleware.originValidation.localhostAllowedOrigins",
+]
+umbrella = false
+
+# Server subscriptions/listen filter narrowing and event-to-notification mapping.
+[[lean.emit]]
+roots = [
+  "packages/server/src/server/serverEventBus.ts",
+]
+tsconfig = "packages/server/tsconfig.json"
+out = ".inductive/lean/McpServerEventBus"
+module = "McpServerEventBus"
+external = [
+  "src.server.serverEventBus.InMemoryServerEventBus",
+]
+umbrella = false
+
+# Inbound HTTP classification, header/body cross-check validation ladder, and modern-only strict rejection.
+[[lean.emit]]
+roots = [
+  "packages/core-internal/src/shared/inboundClassification.ts",
+  "packages/core-internal/src/shared/envelope.ts",
 ]
 tsconfig = "packages/core-internal/tsconfig.json"
-out = ".inductive/lean/McpProtocolEras"
-module = "McpProtocolEras"
+out = ".inductive/lean/McpInboundClassification"
+module = "McpInboundClassification"
+external = [
+  "types.guards.isJSONRPCRequest",
+  "types.guards.isJSONRPCNotification",
+  "types.guards.isJSONRPCResultResponse",
+  "types.guards.isJSONRPCErrorResponse",
+  "wire.codec.codecForVersion",
+  "shared.mcpParamHeaders.decodeMcpParamValue",
+  "types.errors.ProtocolError",
+  "types.errors.UnsupportedProtocolVersionError",
+]
+umbrella = false
+
+# Client connect-time server/discover probe outcome classifier.
+[[lean.emit]]
+roots = [
+  "packages/client/src/client/probeClassifier.ts",
+]
+tsconfig = "packages/client/tsconfig.json"
+out = ".inductive/lean/McpProbeClassifier"
+module = "McpProbeClassifier"
+external = [
+  "«core-internal».wire.codec.codecForVersion",
+  "«core-internal».errors.sdkErrors.SdkError",
+  "«core-internal».errors.sdkErrors.SdkHttpError",
+  "«core-internal».types.errors.UnsupportedProtocolVersionError",
+]
 umbrella = false

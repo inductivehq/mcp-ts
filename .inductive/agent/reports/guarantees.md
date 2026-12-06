@@ -1,11 +1,7 @@
 # Guarantee report
 
-## Verified (9)
+## Verified (7)
 
-- ✅ `protocol-era-version-partition (01a2455a-b886-757f-a752-03b1ee2adf60)`: legacyProtocolVersions returns only versions strictly before '2026-07-28' and modernProtocolVersions returns only versions greater than or equal to '2026-07-28', each preserving the input list's order.
-  - `McpProtocolEras.«the era filters keep only legacy or only modern versions in order»`: legacyProtocolVersions returns exactly the input versions strictly before 2026-07-28 and modernProtocolVersions exactly those greater than or equal to it, in the input order, and neither throws. Order is Lean's lexicographic order on UTF-16 code units.
-  - proof: 1 backing clause verified in `.inductive/lean/McpProtocolEras/Proof/Guarantees/ProtocolEraVersionPartition.lean`
-  - .inductive/lean/McpProtocolEras/Proof/Guarantees/ProtocolEraVersionPartition.lean: Lean checks finished at 2026-12-05T22:52:48.739Z
 - ✅ `host-header-missing-rejected (01a2455a-d7d9-73d2-aa26-c6e2132b0764)`: Host header validation rejects a missing, null, undefined, or empty Host header with ok false and error code missing_host.
   - `McpServerMiddleware.«a missing Host header is rejected with missing_host»`: Host header validation rejects an absent (missing, null, undefined or empty) Host header with ok false and error code missing_host. The call never throws. Assumes the URL boundary contracts for new URL, URL.hostname and URL.protocol (UrlContract); the missing-host case does not depend on them.
   - proof: 1 backing clause verified in `.inductive/lean/McpServerMiddleware/Proof/Guarantees/HostHeaderMissingRejected.lean`
@@ -34,18 +30,22 @@
   - `McpServerMiddleware.«the Origin response is undefined when valid and a 403 JSON-RPC error otherwise»`: When the request's origin header passes validation the result is undefined; otherwise it is a Response.json response with status 403 and a JSON-RPC 2.0 body with error code -32000 and id null. Assumes the URL boundary (UrlContract) and the Fetch boundary (FetchContract); requires the request to be non-nullish, as its TypeScript type guarantees.
   - proof: 1 backing clause verified in `.inductive/lean/McpServerMiddleware/Proof/Guarantees/OriginHeaderResponseForbidden.lean`
   - .inductive/lean/McpServerMiddleware/Proof/Guarantees/OriginHeaderResponseForbidden.lean: Lean checks finished at 2026-12-05T22:52:48.739Z
-- ✅ `protocol-era-boundary (01a2455a-de6b-7709-ae69-deb9d33e624e)`: isModernProtocolVersion returns true if and only if the protocol version string is greater than or equal to '2026-07-28' in UTF-16 lexicographic order.
-  - `McpProtocolEras.«a version is modern exactly when it is at least 2026-07-28»`: isModernProtocolVersion returns true if and only if the version is greater than or equal to 2026-07-28 in UTF-16 lexicographic order (Lean's order on code-unit lists).
-  - proof: 1 backing clause verified in `.inductive/lean/McpProtocolEras/Proof/Guarantees/ProtocolEraBoundary.lean`
-  - .inductive/lean/McpProtocolEras/Proof/Guarantees/ProtocolEraBoundary.lean: Lean checks finished at 2026-12-05T22:52:48.739Z
 
 ## Pending confirmation (0)
 
 _None._
 
-## Confirmed but not verified (0)
+## Confirmed but not verified (9)
 
-_None._
+- `framework-middleware-host-non-bypass (01a24d84-0bff-7394-b4ae-e9f49dbc787a)`: Node, Express, and Hono hostHeaderValidation adapters reject any request failing Host header validation with HTTP 403 and a JSON-RPC 2.0 error payload carrying code -32000 and id null without calling next() or returning true, and invoke next() (or return true on Node) only when validation succeeds.
+- `framework-middleware-origin-non-bypass (01a24d84-0c02-70f6-afa2-888b028e1ded)`: Node, Express, and Hono originValidation adapters allow requests passing Origin header validation to proceed via next() (or returning true on Node), and reject any failing Origin with HTTP 403 and a JSON-RPC 2.0 error payload carrying code -32000 and id null without calling next() or returning true.
+- `subscription-filter-exact-acceptance (01a24d84-0c02-70f7-8428-822ac843a228)`: listenFilterAccepts returns true for tools_list_changed, prompts_list_changed, and resources_list_changed events if and only if the matching boolean field on filter is strictly true, and returns true for resource_updated if and only if filter.resourceSubscriptions is defined and contains event.uri.
+- `subscription-filter-capability-narrowing (01a24d84-0c02-70f8-b0ea-4141ab54e4f2)`: honoredSubset includes a list-changed boolean flag as true only when requested equals true and either capabilities is omitted or the matching server capability flag is true, and includes a fresh copy of resourceSubscriptions only when requested.resourceSubscriptions is non-empty and either capabilities is omitted or capabilities.resources.subscribe is true.
+- `server-event-wire-notification-mapping (01a24d84-0c02-70f9-b362-9fe5260b0a44)`: serverEventToNotification maps tools_list_changed, prompts_list_changed, resources_list_changed, and resource_updated to their exact notifications/* method strings, omits params on list-changed notifications when event.params is undefined, and always sets params.uri to event.uri on resource_updated while preserving prior event.params fields.
+- `inbound-non-post-and-envelope-precedence (01a24d84-0c02-70fa-bc40-73049c373ab9)`: classifyInboundRequest classifies any non-POST request as legacy with reason http-method, routes initialize without a valid modern envelope claim as legacy (or rejects with HTTP 400 error -32020 when MCP-Protocol-Version names a modern revision), and routes initialize carrying a valid modern envelope claim via body-primary precedence rather than downgrading it to legacy.
+- `inbound-header-body-cross-check-and-malformed-claim (01a24d84-0c02-70fb-9f7b-d7ad4dbd8b0f)`: classifyInboundRequest rejects any request or notification whose present _meta protocol-version claim fails envelope validation or whose un-enveloped request carries a modern MCP-Protocol-Version header with HTTP 400 error -32602 rather than falling back to legacy, and rejects any disagreement between MCP-Protocol-Version and the claimed version or between Mcp-Method and the body method with HTTP 400 error -32020.
+- `inbound-standard-headers-and-modern-only-strict (01a24d84-0c02-70fc-bcbf-1bf9d3cb6b4f)`: validateStandardRequestHeaders enforces MCP-Protocol-Version, Mcp-Method, and prototype-safe Mcp-Name header rules on modern requests with HTTP 400 error -32020, and modernOnlyStrictRejection maps non-POST routes to 405, batches and posted responses to 400 InvalidRequest (-32600), legacy notifications to undefined, and un-enveloped initialize or no-claim routes to 400 -32022 echoing requested only when defined.
+- `probe-classifier-auth-5xx-and-corrective-safety (01a24d84-0c02-70fd-a9b8-a3e9e2676a79)`: classifyProbeOutcome always returns kind error without legacy fallback for auth-required, HTTP 401 or 403, HTTP 5xx, unusable-reply, HTTP timeout or closed, and Node network-error outcomes; returns kind modern with the first client-preferred overlapping version for a valid DiscoverResult; and on -32022 returns kind corrective when a mutual modern version exists or kind error when only disjoint modern versions are supported.
 
 ## Not expressible (0)
 
@@ -54,6 +54,7 @@ _None._
 ## Trusted boundaries
 
 - WHATWG URL parsing (new URL(input), URL.hostname, URL.protocol) is a trusted runtime boundary: new URL(input) throws if and only if input is not a valid URL according to the runtime parser, and when it succeeds, URL.hostname and URL.protocol return the parsed URL's hostname and scheme (with trailing colon). Proofs quantify over an abstract URL parser model via the generated URL.new, URL.hostname, and URL.protocol contracts.
-- Web Fetch Request/Headers/Response APIs (Request.headers, Headers.get, Response.json) are a trusted runtime boundary: req.headers.get(name) returns the request's header value for name (or null when absent), and Response.json(data, init) constructs an HTTP JSON Response from the passed JSON body data and response init options. Proofs assume contracts for Request.headers, Headers.get, and Response.json.
+- Web Fetch and framework HTTP Request/Response APIs (Request.headers, Headers.get, Response.json, Node IncomingMessage/ServerResponse, Express Request/Response/NextFunction, Hono Context/Next) are trusted runtime boundaries representing HTTP header extraction, response emission, and next-handler continuation.
+- Protocol codec, schema guard, parameter header decoding, and SDK/protocol error constructors (codecForVersion, isJSONRPCRequest, isJSONRPCNotification, isJSONRPCResultResponse, isJSONRPCErrorResponse, decodeMcpParamValue, ProtocolError, UnsupportedProtocolVersionError, SdkError, SdkHttpError, Error/TypeError instanceof) and string ASCII case conversion (toUpperCase/toLowerCase) are trusted runtime boundaries.
 - Translation from human intent to formal statements and the connection to source remain trusted.
 - The Lean axiom audit permits only propext, Classical.choice and Quot.sound.
