@@ -107,6 +107,7 @@ tsconfig = "packages/client/tsconfig.json"
 out = ".inductive/lean/McpProbeClassifier"
 module = "McpProbeClassifier"
 external = [
+  "Error",
   "«core-internal».wire.codec.codecForVersion",
   "«core-internal».errors.sdkErrors.SdkError",
   "«core-internal».errors.sdkErrors.SdkHttpError",
