@@ -11,7 +11,12 @@ local bi (IProp GF)
 
 theorem HEADER_MISMATCH_ERROR_CODE.wp_proof :
     HEADER_MISMATCH_ERROR_CODE.spec (GF := GF) := by
-  sorry
+  iintro %post _ Hpost
+  wp_rec
+  imodintro
+  iapply Hpost
+  ipureintro
+  exact ⟨rfl, trivial⟩
 
 end
 

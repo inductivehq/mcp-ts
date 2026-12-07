@@ -9,17 +9,17 @@ set_option linter.iris.dupNamespace false in
 set_option linter.iris.dupNamespace false in
 @[simp] abbrev validateOriginHeader.ensures (_ : validateOriginHeader.Post) : Prop := True
 
+set_option linter.iris.dupNamespace false in
+@[simp] abbrev validateOriginHeader.throws (_ : validateOriginHeader.Thrown) : Prop := True
+
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
 variable [Impls]
 local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
-/-- `validateOriginHeader` is `--external`, so tsleanc checks only its signature. Nothing proves
-this spec, and nothing checks the body of `validateOriginHeader` against it. Every theorem that
-reaches `validateOriginHeader` takes it as a hypothesis. -/
 abbrev validateOriginHeader.spec : Prop :=
-  ∀ p, validateOriginHeader.triple (GF := GF) p validateOriginHeader.requires validateOriginHeader.ensures
+  ∀ p, validateOriginHeader.triple (GF := GF) p validateOriginHeader.requires validateOriginHeader.ensures validateOriginHeader.throws
 
 end
 

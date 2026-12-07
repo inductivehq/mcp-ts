@@ -16,7 +16,7 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 abbrev hostHeaderValidation.spec : Prop :=
-  hostHeaderValidation.triple (GF := GF) hostHeaderValidation.requires hostHeaderValidation.ensures
+  hostHeaderValidation.triple (GF := GF) .frozen hostHeaderValidation.requires hostHeaderValidation.ensures
 
 end
 

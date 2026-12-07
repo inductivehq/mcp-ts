@@ -18,8 +18,16 @@ object argument that `validateOriginHeader` writes has its model after the call,
 result. -/
 structure validateOriginHeader.Post where
   old : validateOriginHeader.Pre
-  allowedOriginHostnames : List (List UInt16)
   ret : OriginValidationResult.Model
+
+set_option linter.iris.dupNamespace false in
+/-- The state when a call of `validateOriginHeader` throws. `old` is the state before the call, each
+object argument that `validateOriginHeader` writes has its model after the call, and `thrown` is the
+thrown value. A throw does not undo a write, and the spec says nothing about the thrown object's
+fields. -/
+structure validateOriginHeader.Thrown where
+  old : validateOriginHeader.Pre
+  thrown : Val
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -28,28 +36,25 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `validateOriginHeader`
-(packages/server/src/server/middleware/originValidation.ts:43). It is `--external`, so tsleanc
-doesn't check its body, and it may write `allowedOriginHostnames`: the caller gives exclusive access
-to it and gets its new model back. The result is a new object with permission `p`.
-`validateOriginHeader.tripleAt` takes the function value `f` in place of the constant
-`validateOriginHeader`, so a proof can show that a stand-in implementation of `validateOriginHeader`
-meets the spec. -/
-abbrev validateOriginHeader.tripleAt (f : Val) (p : Perm)
-    («requires» : validateOriginHeader.Pre → Prop) («ensures» : validateOriginHeader.Post → Prop) : Prop :=
+(packages/server/src/server/middleware/originValidation.ts:43). It only reads
+`allowedOriginHostnames`, so the caller gives it with permission `p`, and its model stays the same.
+The result is a new object with permission `p`. It can throw, so its result is `injl(v)` if it
+returns `v`, and `injr(e)` if it throws `e`. The postcondition says which, with `ensures` for a
+return and `throws` for a throw. -/
+abbrev validateOriginHeader.triple (p : Perm)
+    («requires» : validateOriginHeader.Pre → Prop) («ensures» : validateOriginHeader.Post → Prop)
+    (throws : validateOriginHeader.Thrown → Prop) : Prop :=
   ∀ (originHeader : Option (Option (List UInt16))) (allowedOriginHostnames : Loc) (allowedOriginHostnames₀ : List (List UInt16)),
-    {{ arrayAt (GF := GF) allowedOriginHostnames (DFrac.own 1) strElem allowedOriginHostnames₀ ∗
+    {{ arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗
        ⌜«requires» ⟨originHeader, allowedOriginHostnames₀⟩⌝ }}
-      il(&f &(optionVal il_val(undefined) (fun x => (optionVal il_val(null) (fun x => il_val(#(.str16 x))) x)) originHeader) #(.loc allowedOriginHostnames))
-    {{ (allowedOriginHostnames₁ : List (List UInt16)) (ret₁ : Val) (retM₁ : OriginValidationResult.Model), RET ret₁;
-       arrayAt (GF := GF) allowedOriginHostnames (DFrac.own 1) strElem allowedOriginHostnames₁ ∗ OriginValidationResult.own (GF := GF) p ret₁ retM₁ ∗
-       ⌜«ensures» ⟨⟨originHeader, allowedOriginHostnames₀⟩, allowedOriginHostnames₁, retM₁⟩⌝ }}
-
-set_option linter.iris.dupNamespace false in
-/-- The Hoare triple of `validateOriginHeader`
-(packages/server/src/server/middleware/originValidation.ts:43): `validateOriginHeader.tripleAt` at
-the constant `validateOriginHeader`, which the spec and the theorems that reach it name. -/
-abbrev validateOriginHeader.triple :=
-  validateOriginHeader.tripleAt (hlc := hlc) (GF := GF) validateOriginHeader
+      il(&validateOriginHeader &(optionVal il_val(undefined) (fun x => (optionVal il_val(null) (fun x => il_val(#(.str16 x))) x)) originHeader) #(.loc allowedOriginHostnames))
+    {{ (res₁ : Val), RET res₁;
+       ((∃ (ret₁ : Val) (retM₁ : OriginValidationResult.Model), ⌜res₁ = il_val(injl(&ret₁))⌝ ∗
+        arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗ OriginValidationResult.own (GF := GF) p ret₁ retM₁ ∗
+        ⌜«ensures» ⟨⟨originHeader, allowedOriginHostnames₀⟩, retM₁⟩⌝) ∨
+       (∃ (thrown : Val), ⌜res₁ = il_val(injr(&thrown))⌝ ∗
+        arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗
+        ⌜throws ⟨⟨originHeader, allowedOriginHostnames₀⟩, thrown⟩⌝)) }}
 
 end
 
@@ -72,29 +77,19 @@ structure localhostAllowedOrigins.Post where
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
-variable [Impls]
 local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `localhostAllowedOrigins`
 (packages/server/src/server/middleware/originValidation.ts:75). The result is a new array with
-permission `p`. `localhostAllowedOrigins.tripleAt` takes the function value `f` in place of the
-constant `localhostAllowedOrigins`, so a proof can show that a stand-in implementation of
-`localhostAllowedOrigins` meets the spec. -/
-abbrev localhostAllowedOrigins.tripleAt (f : Val) (p : Perm)
+permission `p`. -/
+abbrev localhostAllowedOrigins.triple (p : Perm)
     («requires» : localhostAllowedOrigins.Pre → Prop) («ensures» : localhostAllowedOrigins.Post → Prop) : Prop :=
   {{ ⌜«requires» ⟨⟩⌝ }}
-    il(&f #())
+    il(&localhostAllowedOrigins #())
   {{ (ret₁ : Loc) (retM₁ : List (List UInt16)), RET il_val(#(.loc ret₁));
      arrayAt (GF := GF) ret₁ p.dfrac strElem retM₁ ∗
      ⌜«ensures» ⟨⟨⟩, retM₁⟩⌝ }}
-
-set_option linter.iris.dupNamespace false in
-/-- The Hoare triple of `localhostAllowedOrigins`
-(packages/server/src/server/middleware/originValidation.ts:75): `localhostAllowedOrigins.tripleAt`
-at the constant `localhostAllowedOrigins`, which the spec and the theorems that reach it name. -/
-abbrev localhostAllowedOrigins.triple :=
-  localhostAllowedOrigins.tripleAt (hlc := hlc) (GF := GF) localhostAllowedOrigins
 
 end
 

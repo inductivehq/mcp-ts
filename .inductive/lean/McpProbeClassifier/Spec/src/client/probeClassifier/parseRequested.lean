@@ -1,13 +1,15 @@
 import McpProbeClassifier.Triple.src.client.probeClassifier.Triples.Defs
+import McpProbeClassifier.Spec.Intent.Boundaries
 
 namespace McpProbeClassifier.src.client.probeClassifier
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-@[simp] abbrev parseRequested.requires (_ : parseRequested.Pre) : Prop := True
+@[simp] abbrev parseRequested.requires (preState : parseRequested.Pre) : Prop :=
+  Intent.UnknownNoForeign preState.data ∧ preState.data.isArray = false
 
 @[simp] abbrev parseRequested.ensures (_ : parseRequested.Post) : Prop := True
 
-@[simp] abbrev parseRequested.throws (_ : parseRequested.Thrown) : Prop := True
+@[simp] abbrev parseRequested.throws (_ : parseRequested.Thrown) : Prop := False
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]

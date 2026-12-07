@@ -25,7 +25,7 @@ def src.middleware.originValidation.originValidation : Val := il_val%
   λ allowedOriginHostnames,
     &exceptionDo (
       return: (λ req res next,
-         let r₂₃ := &exceptionDoThrows (
+         let r₂₄ := &exceptionDoThrows (
            let r₄ := (let t₁ := req;
             let r₂ := &checkReference t₁ &(referenceTypeError (some "headers") "get");
             match r₂ with
@@ -38,45 +38,48 @@ def src.middleware.originValidation.originValidation : Val := il_val%
               | injl(t₇) => injl(&IncomingHttpHeaders.origin t₇)
               | injr(e) => injr(e));
              match r₈ with
-             | injl(t₈) => let result := &server.server.middleware.originValidation.validateOriginHeader t₈ allowedOriginHostnames;
-               (let r₁₂ := (let t₉ := result;
-                 let r₁₀ := &checkReference t₉ &(referenceTypeError (some "ok") "get");
-                 match r₁₀ with
-                 | injl(t₁₁) => injl(!(t₁₁ .ₗ utf16("ok")))
-                 | injr(e) => injr(e));
-                match r₁₂ with
-                | injl(t₁₂) => if ~t₁₂ then
-                    ((let t₁₃ := res;
-                      let r₁₄ := &checkReference t₁₃ &(referenceTypeError (some "status") "call");
-                      match r₁₄ with
-                      | injl(t₁₄) => let t₁₅ := #(.int 403);
-                        let t₁₆ := &Response.status t₁₄ t₁₅;
-                        let r₁₇ := &checkReference t₁₆ &(referenceTypeError (some "json") "call");
-                        match r₁₇ with
-                        | injl(t₁₇) => let r₂₁ := (let t₁₈ := result;
-                           let r₁₉ := &checkReference t₁₈ &(referenceTypeError (some "message") "get");
-                           match r₁₉ with
-                           | injl(t₂₀) => injl(!(t₂₀ .ₗ utf16("message")))
-                           | injr(e) => injr(e));
-                          match r₂₁ with
-                          | injl(t₂₁) => let t₂₂ := ref((#(), list((utf16("jsonrpc"), utf16("2.0")), (utf16("error"), ref((#(), list((utf16("code"), #(.int (-32000))), (utf16("message"), t₂₁))))), (utf16("id"), null))));
-                            do: &Response.json t₁₇ t₂₂
+             | injl(t₈) => let r₉ := &server.server.middleware.originValidation.validateOriginHeader t₈ allowedOriginHostnames;
+               match r₉ with
+               | injl(t₉) => let result := t₉;
+                 (let r₁₃ := (let t₁₀ := result;
+                   let r₁₁ := &checkReference t₁₀ &(referenceTypeError (some "ok") "get");
+                   match r₁₁ with
+                   | injl(t₁₂) => injl(!(t₁₂ .ₗ utf16("ok")))
+                   | injr(e) => injr(e));
+                  match r₁₃ with
+                  | injl(t₁₃) => if ~t₁₃ then
+                      ((let t₁₄ := res;
+                        let r₁₅ := &checkReference t₁₄ &(referenceTypeError (some "status") "call");
+                        match r₁₅ with
+                        | injl(t₁₅) => let t₁₆ := #(.int 403);
+                          let t₁₇ := &Response.status t₁₅ t₁₆;
+                          let r₁₈ := &checkReference t₁₇ &(referenceTypeError (some "json") "call");
+                          match r₁₈ with
+                          | injl(t₁₈) => let r₂₂ := (let t₁₉ := result;
+                             let r₂₀ := &checkReference t₁₉ &(referenceTypeError (some "message") "get");
+                             match r₂₀ with
+                             | injl(t₂₁) => injl(!(t₂₁ .ₗ utf16("message")))
+                             | injr(e) => injr(e));
+                            match r₂₂ with
+                            | injl(t₂₂) => let t₂₃ := ref((#(), list((utf16("jsonrpc"), utf16("2.0")), (utf16("error"), ref((#(), list((utf16("code"), #(.int (-32000))), (utf16("message"), t₂₂))))), (utf16("id"), null))));
+                              do: &Response.json t₁₈ t₂₃
+                            | injr(e) => return: injr(e)
                           | injr(e) => return: injr(e)
-                        | injr(e) => return: injr(e)
-                      | injr(e) => return: injr(e)) ;;;
-                     return: injl(#()))
-                  else
-                    do: #()
-                | injr(e) => return: injr(e)) ;;;
-               do: &NextFunction.call_1 next undefined
+                        | injr(e) => return: injr(e)) ;;;
+                       return: injl(#()))
+                    else
+                      do: #()
+                  | injr(e) => return: injr(e)) ;;;
+                 do: &NextFunction.call_1 next undefined
+               | injr(e) => return: injr(e)
              | injr(e) => return: injr(e)
            | injr(e) => return: injr(e));
-         match r₂₃ with
-         | injl(v₂₄) => injl(let t₂₅ := v₂₄;
-           if t₂₅ = #() then
+         match r₂₄ with
+         | injl(v₂₅) => injl(let t₂₆ := v₂₅;
+           if t₂₆ = #() then
              undefined
            else
-             t₂₅)
+             t₂₆)
          | injr(e) => injr(e)))
 
 /-- `localhostOriginValidation` (packages/middleware/express/src/middleware/originValidation.ts:50). -/

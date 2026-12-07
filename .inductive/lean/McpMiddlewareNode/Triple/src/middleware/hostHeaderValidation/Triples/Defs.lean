@@ -17,7 +17,6 @@ object argument that `hostHeaderValidation` writes has its model after the call,
 result. -/
 structure hostHeaderValidation.Post where
   old : hostHeaderValidation.Pre
-  allowedHostnames : List (List UInt16)
   ret : Val → Val → Sum Bool Val → Prop
 
 section
@@ -27,18 +26,18 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `hostHeaderValidation`
-(packages/middleware/node/src/middleware/hostHeaderValidation.ts:26). It writes `allowedHostnames`,
-so the caller gives exclusive access to it and gets its new model back. The result is a function
-value. -/
-abbrev hostHeaderValidation.triple
+(packages/middleware/node/src/middleware/hostHeaderValidation.ts:26). It only reads
+`allowedHostnames`, so the caller gives it with permission `p`, and its model stays the same. The
+result is a function value. -/
+abbrev hostHeaderValidation.triple (p : Perm)
     («requires» : hostHeaderValidation.Pre → Prop) («ensures» : hostHeaderValidation.Post → Prop) : Prop :=
   ∀ (allowedHostnames : Loc) (allowedHostnames₀ : List (List UInt16)),
-    {{ arrayAt (GF := GF) allowedHostnames (DFrac.own 1) strElem allowedHostnames₀ ∗
+    {{ arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗
        ⌜«requires» ⟨allowedHostnames₀⟩⌝ }}
       il(&hostHeaderValidation #(.loc allowedHostnames))
-    {{ (allowedHostnames₁ : List (List UInt16)) (ret₁ : Val) (retM₁ : Val → Val → Sum Bool Val → Prop), RET ret₁;
-       arrayAt (GF := GF) allowedHostnames (DFrac.own 1) strElem allowedHostnames₁ ∗ fnAtT2 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
-       ⌜«ensures» ⟨⟨allowedHostnames₀⟩, allowedHostnames₁, retM₁⟩⌝ }}
+    {{ (ret₁ : Val) (retM₁ : Val → Val → Sum Bool Val → Prop), RET ret₁;
+       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ fnAtT2 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
+       ⌜«ensures» ⟨⟨allowedHostnames₀⟩, retM₁⟩⌝ }}
 
 end
 

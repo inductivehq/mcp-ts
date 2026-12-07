@@ -17,8 +17,16 @@ set_option linter.iris.dupNamespace false in
 argument that `validateHostHeader` writes has its model after the call, and `ret` is the result. -/
 structure validateHostHeader.Post where
   old : validateHostHeader.Pre
-  allowedHostnames : List (List UInt16)
   ret : HostHeaderValidationResult.Model
+
+set_option linter.iris.dupNamespace false in
+/-- The state when a call of `validateHostHeader` throws. `old` is the state before the call, each
+object argument that `validateHostHeader` writes has its model after the call, and `thrown` is the
+thrown value. A throw does not undo a write, and the spec says nothing about the thrown object's
+fields. -/
+structure validateHostHeader.Thrown where
+  old : validateHostHeader.Pre
+  thrown : Val
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -27,28 +35,25 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `validateHostHeader`
-(packages/server/src/server/middleware/hostHeaderValidation.ts:17). It is `--external`, so tsleanc
-doesn't check its body, and it may write `allowedHostnames`: the caller gives exclusive access to it
-and gets its new model back. The result is a new object with permission `p`.
-`validateHostHeader.tripleAt` takes the function value `f` in place of the constant
-`validateHostHeader`, so a proof can show that a stand-in implementation of `validateHostHeader`
-meets the spec. -/
-abbrev validateHostHeader.tripleAt (f : Val) (p : Perm)
-    («requires» : validateHostHeader.Pre → Prop) («ensures» : validateHostHeader.Post → Prop) : Prop :=
+(packages/server/src/server/middleware/hostHeaderValidation.ts:17). It only reads
+`allowedHostnames`, so the caller gives it with permission `p`, and its model stays the same. The
+result is a new object with permission `p`. It can throw, so its result is `injl(v)` if it returns
+`v`, and `injr(e)` if it throws `e`. The postcondition says which, with `ensures` for a return and
+`throws` for a throw. -/
+abbrev validateHostHeader.triple (p : Perm)
+    («requires» : validateHostHeader.Pre → Prop) («ensures» : validateHostHeader.Post → Prop)
+    (throws : validateHostHeader.Thrown → Prop) : Prop :=
   ∀ (hostHeader : Option (Option (List UInt16))) (allowedHostnames : Loc) (allowedHostnames₀ : List (List UInt16)),
-    {{ arrayAt (GF := GF) allowedHostnames (DFrac.own 1) strElem allowedHostnames₀ ∗
+    {{ arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗
        ⌜«requires» ⟨hostHeader, allowedHostnames₀⟩⌝ }}
-      il(&f &(optionVal il_val(undefined) (fun x => (optionVal il_val(null) (fun x => il_val(#(.str16 x))) x)) hostHeader) #(.loc allowedHostnames))
-    {{ (allowedHostnames₁ : List (List UInt16)) (ret₁ : Val) (retM₁ : HostHeaderValidationResult.Model), RET ret₁;
-       arrayAt (GF := GF) allowedHostnames (DFrac.own 1) strElem allowedHostnames₁ ∗ HostHeaderValidationResult.own (GF := GF) p ret₁ retM₁ ∗
-       ⌜«ensures» ⟨⟨hostHeader, allowedHostnames₀⟩, allowedHostnames₁, retM₁⟩⌝ }}
-
-set_option linter.iris.dupNamespace false in
-/-- The Hoare triple of `validateHostHeader`
-(packages/server/src/server/middleware/hostHeaderValidation.ts:17): `validateHostHeader.tripleAt` at
-the constant `validateHostHeader`, which the spec and the theorems that reach it name. -/
-abbrev validateHostHeader.triple :=
-  validateHostHeader.tripleAt (hlc := hlc) (GF := GF) validateHostHeader
+      il(&validateHostHeader &(optionVal il_val(undefined) (fun x => (optionVal il_val(null) (fun x => il_val(#(.str16 x))) x)) hostHeader) #(.loc allowedHostnames))
+    {{ (res₁ : Val), RET res₁;
+       ((∃ (ret₁ : Val) (retM₁ : HostHeaderValidationResult.Model), ⌜res₁ = il_val(injl(&ret₁))⌝ ∗
+        arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ HostHeaderValidationResult.own (GF := GF) p ret₁ retM₁ ∗
+        ⌜«ensures» ⟨⟨hostHeader, allowedHostnames₀⟩, retM₁⟩⌝) ∨
+       (∃ (thrown : Val), ⌜res₁ = il_val(injr(&thrown))⌝ ∗
+        arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗
+        ⌜throws ⟨⟨hostHeader, allowedHostnames₀⟩, thrown⟩⌝)) }}
 
 end
 
@@ -71,30 +76,19 @@ structure localhostAllowedHostnames.Post where
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
-variable [Impls]
 local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `localhostAllowedHostnames`
 (packages/server/src/server/middleware/hostHeaderValidation.ts:40). The result is a new array with
-permission `p`. `localhostAllowedHostnames.tripleAt` takes the function value `f` in place of the
-constant `localhostAllowedHostnames`, so a proof can show that a stand-in implementation of
-`localhostAllowedHostnames` meets the spec. -/
-abbrev localhostAllowedHostnames.tripleAt (f : Val) (p : Perm)
+permission `p`. -/
+abbrev localhostAllowedHostnames.triple (p : Perm)
     («requires» : localhostAllowedHostnames.Pre → Prop) («ensures» : localhostAllowedHostnames.Post → Prop) : Prop :=
   {{ ⌜«requires» ⟨⟩⌝ }}
-    il(&f #())
+    il(&localhostAllowedHostnames #())
   {{ (ret₁ : Loc) (retM₁ : List (List UInt16)), RET il_val(#(.loc ret₁));
      arrayAt (GF := GF) ret₁ p.dfrac strElem retM₁ ∗
      ⌜«ensures» ⟨⟨⟩, retM₁⟩⌝ }}
-
-set_option linter.iris.dupNamespace false in
-/-- The Hoare triple of `localhostAllowedHostnames`
-(packages/server/src/server/middleware/hostHeaderValidation.ts:40):
-`localhostAllowedHostnames.tripleAt` at the constant `localhostAllowedHostnames`, which the spec and
-the theorems that reach it name. -/
-abbrev localhostAllowedHostnames.triple :=
-  localhostAllowedHostnames.tripleAt (hlc := hlc) (GF := GF) localhostAllowedHostnames
 
 end
 

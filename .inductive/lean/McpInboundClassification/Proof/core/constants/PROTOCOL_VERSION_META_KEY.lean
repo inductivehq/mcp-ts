@@ -11,7 +11,12 @@ local bi (IProp GF)
 
 theorem PROTOCOL_VERSION_META_KEY.wp_proof :
     PROTOCOL_VERSION_META_KEY.spec (GF := GF) := by
-  sorry
+  iintro %post _ Hpost
+  wp_rec
+  imodintro
+  iapply Hpost
+  ipureintro
+  exact ⟨rfl, trivial⟩
 
 end
 

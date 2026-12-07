@@ -19,7 +19,6 @@ object argument that `hostHeaderValidation` writes has its model after the call,
 result. -/
 structure hostHeaderValidation.Post where
   old : hostHeaderValidation.Pre
-  allowedHostnames : List (List UInt16)
   ret : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop
 
 section
@@ -29,21 +28,22 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `hostHeaderValidation`
-(packages/middleware/hono/src/middleware/hostHeaderValidation.ts:8). It writes `allowedHostnames`,
-so the caller gives exclusive access to it and gets its new model back. The result is a function
-value. It starts or awaits tasks, so it takes the turn lock `turn`, named `γ`, which guards the
-state `I` that tasks share. The caller holds the turn and `I` before and after the call. -/
-abbrev hostHeaderValidation.triple (I : IProp GF)
+(packages/middleware/hono/src/middleware/hostHeaderValidation.ts:8). It only reads
+`allowedHostnames`, so the caller gives it with permission `p`, and its model stays the same. The
+result is a function value. It starts or awaits tasks, so it takes the turn lock `turn`, named `γ`,
+which guards the state `I` that tasks share. The caller holds the turn and `I` before and after the
+call. -/
+abbrev hostHeaderValidation.triple (I : IProp GF) (p : Perm)
     («requires» : hostHeaderValidation.Pre → Prop) («ensures» : hostHeaderValidation.Post → Prop) : Prop :=
   ∀ (γ : TurnName) (turn : Val) (allowedHostnames : Loc) (allowedHostnames₀ : List (List UInt16)),
     {{ isLock γ turn I ∗ locked γ ∗ I ∗
-       arrayAt (GF := GF) allowedHostnames (DFrac.own 1) strElem allowedHostnames₀ ∗
+       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗
        ⌜«requires» ⟨allowedHostnames₀⟩⌝ }}
       il(&hostHeaderValidation &turn #(.loc allowedHostnames))
-    {{ (allowedHostnames₁ : List (List UInt16)) (ret₁ : Val) (retM₁ : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop), RET ret₁;
+    {{ (ret₁ : Val) (retM₁ : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop), RET ret₁;
        locked γ ∗ I ∗
-       arrayAt (GF := GF) allowedHostnames (DFrac.own 1) strElem allowedHostnames₁ ∗ fnAtWT2 (GF := GF) iprop(locked γ ∗ I) (valueElem fun m => m) (fnAtWT0 iprop(locked γ ∗ I) (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
-       ⌜«ensures» ⟨⟨allowedHostnames₀⟩, allowedHostnames₁, retM₁⟩⌝ }}
+       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ fnAtWT2 (GF := GF) iprop(locked γ ∗ I) (valueElem fun m => m) (fnAtWT0 iprop(locked γ ∗ I) (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
+       ⌜«ensures» ⟨⟨allowedHostnames₀⟩, retM₁⟩⌝ }}
 
 end
 

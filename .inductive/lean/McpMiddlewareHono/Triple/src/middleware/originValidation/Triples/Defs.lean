@@ -18,7 +18,6 @@ set_option linter.iris.dupNamespace false in
 argument that `originValidation` writes has its model after the call, and `ret` is the result. -/
 structure originValidation.Post where
   old : originValidation.Pre
-  allowedOriginHostnames : List (List UInt16)
   ret : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop
 
 section
@@ -28,22 +27,22 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `originValidation`
-(packages/middleware/hono/src/middleware/originValidation.ts:12). It writes
-`allowedOriginHostnames`, so the caller gives exclusive access to it and gets its new model back.
+(packages/middleware/hono/src/middleware/originValidation.ts:12). It only reads
+`allowedOriginHostnames`, so the caller gives it with permission `p`, and its model stays the same.
 The result is a function value. It starts or awaits tasks, so it takes the turn lock `turn`, named
 `γ`, which guards the state `I` that tasks share. The caller holds the turn and `I` before and after
 the call. -/
-abbrev originValidation.triple (I : IProp GF)
+abbrev originValidation.triple (I : IProp GF) (p : Perm)
     («requires» : originValidation.Pre → Prop) («ensures» : originValidation.Post → Prop) : Prop :=
   ∀ (γ : TurnName) (turn : Val) (allowedOriginHostnames : Loc) (allowedOriginHostnames₀ : List (List UInt16)),
     {{ isLock γ turn I ∗ locked γ ∗ I ∗
-       arrayAt (GF := GF) allowedOriginHostnames (DFrac.own 1) strElem allowedOriginHostnames₀ ∗
+       arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗
        ⌜«requires» ⟨allowedOriginHostnames₀⟩⌝ }}
       il(&originValidation &turn #(.loc allowedOriginHostnames))
-    {{ (allowedOriginHostnames₁ : List (List UInt16)) (ret₁ : Val) (retM₁ : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop), RET ret₁;
+    {{ (ret₁ : Val) (retM₁ : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop), RET ret₁;
        locked γ ∗ I ∗
-       arrayAt (GF := GF) allowedOriginHostnames (DFrac.own 1) strElem allowedOriginHostnames₁ ∗ fnAtWT2 (GF := GF) iprop(locked γ ∗ I) (valueElem fun m => m) (fnAtWT0 iprop(locked γ ∗ I) (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
-       ⌜«ensures» ⟨⟨allowedOriginHostnames₀⟩, allowedOriginHostnames₁, retM₁⟩⌝ }}
+       arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗ fnAtWT2 (GF := GF) iprop(locked γ ∗ I) (valueElem fun m => m) (fnAtWT0 iprop(locked γ ∗ I) (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
+       ⌜«ensures» ⟨⟨allowedOriginHostnames₀⟩, retM₁⟩⌝ }}
 
 end
 

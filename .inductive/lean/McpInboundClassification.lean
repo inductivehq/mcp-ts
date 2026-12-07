@@ -2,3 +2,7 @@ import McpInboundClassification.Types
 import McpInboundClassification.TypeLemmas
 import McpInboundClassification.Code
 import McpInboundClassification.Link
+import McpInboundClassification.Specgen
+import McpInboundClassification.Proof.Guarantees.InboundNonPostAndEnvelopePrecedence
+import McpInboundClassification.Proof.Guarantees.InboundHeaderBodyCrossCheckAndMalformedClaim
+import McpInboundClassification.Proof.Guarantees.InboundStandardHeadersAndModernOnlyStrict

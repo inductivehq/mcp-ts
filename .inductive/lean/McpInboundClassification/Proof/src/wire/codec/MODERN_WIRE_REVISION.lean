@@ -11,7 +11,12 @@ local bi (IProp GF)
 
 theorem MODERN_WIRE_REVISION.wp_proof :
     MODERN_WIRE_REVISION.spec (GF := GF) := by
-  sorry
+  iintro %post _ Hpost
+  wp_rec
+  imodintro
+  iapply Hpost
+  ipureintro
+  exact ⟨rfl, trivial⟩
 
 end
 

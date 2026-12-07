@@ -3,9 +3,11 @@ import McpInboundClassification.Triple.src.shared.inboundClassification.Triples.
 namespace McpInboundClassification.src.shared.inboundClassification
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-@[simp] abbrev isPlainObject.requires (_ : isPlainObject.Pre) : Prop := True
+@[simp] abbrev isPlainObject.requires (preState : isPlainObject.Pre) : Prop :=
+  preState.value.isForeign = false
 
-@[simp] abbrev isPlainObject.ensures (_ : isPlainObject.Post) : Prop := True
+@[simp] abbrev isPlainObject.ensures (postState : isPlainObject.Post) : Prop :=
+  postState.ret = true ↔ ∃ entries, postState.old.value = .object entries
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]

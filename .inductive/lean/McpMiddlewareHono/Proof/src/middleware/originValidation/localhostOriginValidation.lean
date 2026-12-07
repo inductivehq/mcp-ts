@@ -13,10 +13,25 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
 variable [Impls]
 local bi (IProp GF)
 
-theorem localhostOriginValidation.wp_proof (wp_originValidation : originValidation.spec (GF := GF))
+theorem localhostOriginValidation.wp_proof
+    (wp_originValidation : originValidation.spec (GF := GF))
     (h_localhostAllowedOrigins : server.server.middleware.originValidation.localhostAllowedOrigins.spec (GF := GF)) :
     localhostOriginValidation.spec (GF := GF) := by
-  sorry
+  intro I γ turn
+  iintro %post ⟨#Hlock, Hlocked, HI, -⟩ Hpost
+  wp_rec
+  wp_pures
+  wp_apply (h_localhostAllowedOrigins .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, -⟩
+  · ipureintro; trivial
+  wp_pures
+  wp_apply (wp_originValidation I γ turn arrLoc arrModel) $$ [Hlocked HI Harr] with %ret1 %retM1 ⟨Hlocked, HI, _, Hfn, -⟩
+  · iframe Hlock Hlocked HI
+    isplitl [Harr]
+    · iexact Harr
+    · ipureintro; trivial
+  wp_pures
+  iapply Hpost
+  iframe Hlocked HI Hfn
 
 end
 

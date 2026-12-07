@@ -39,39 +39,42 @@ def src.middleware.originValidation.originValidation : Val := il_val%
               | injl(t₇) => injl(&IncomingHttpHeaders.origin t₇)
               | injr(e) => injr(e));
              match r₈ with
-             | injl(t₈) => let result := &server.server.middleware.originValidation.validateOriginHeader t₈ allowedOriginHostnames;
-               (let r₁₂ := (let t₉ := result;
-                 let r₁₀ := &checkReference t₉ &(referenceTypeError (some "ok") "get");
-                 match r₁₀ with
-                 | injl(t₁₁) => injl(!(t₁₁ .ₗ utf16("ok")))
-                 | injr(e) => injr(e));
-                match r₁₂ with
-                | injl(t₁₂) => if t₁₂ then
-                    return: injl(#(.bool true))
-                  else
-                    do: #()
-                | injr(e) => return: injr(e)) ;;;
-               (let t₁₃ := res;
-                let r₁₄ := &checkReference t₁₃ &(referenceTypeError (some "writeHead") "call");
-                match r₁₄ with
-                | injl(t₁₄) => let t₁₅ := #(.int 403);
-                  let t₁₆ := ref((#(), list((utf16("Content-Type"), utf16("application/json")))));
-                  do: &ServerResponse.writeHead_2 t₁₄ t₁₅ t₁₆
-                | injr(e) => return: injr(e)) ;;;
-               (let t₁₇ := res;
-                let r₁₈ := &checkReference t₁₇ &(referenceTypeError (some "end") "call");
-                match r₁₈ with
-                | injl(t₁₈) => let r₂₂ := (let t₁₉ := result;
-                   let r₂₀ := &checkReference t₁₉ &(referenceTypeError (some "message") "get");
-                   match r₂₀ with
-                   | injl(t₂₁) => injl(!(t₂₁ .ₗ utf16("message")))
+             | injl(t₈) => let r₉ := &server.server.middleware.originValidation.validateOriginHeader t₈ allowedOriginHostnames;
+               match r₉ with
+               | injl(t₉) => let result := t₉;
+                 (let r₁₃ := (let t₁₀ := result;
+                   let r₁₁ := &checkReference t₁₀ &(referenceTypeError (some "ok") "get");
+                   match r₁₁ with
+                   | injl(t₁₂) => injl(!(t₁₂ .ₗ utf16("ok")))
                    | injr(e) => injr(e));
-                  match r₂₂ with
-                  | injl(t₂₂) => let t₂₃ := &Standard.JSON.stringify (ref((#(), list((utf16("jsonrpc"), utf16("2.0")), (utf16("error"), ref((#(), list((utf16("code"), #(.int (-32000))), (utf16("message"), t₂₂))))), (utf16("id"), null))))) undefined undefined;
-                    do: &Writable.end_2 t₁₈ t₂₃ undefined
-                  | injr(e) => return: injr(e)
-                | injr(e) => return: injr(e)) ;;;
-               return: injl(#(.bool false))
+                  match r₁₃ with
+                  | injl(t₁₃) => if t₁₃ then
+                      return: injl(#(.bool true))
+                    else
+                      do: #()
+                  | injr(e) => return: injr(e)) ;;;
+                 (let t₁₄ := res;
+                  let r₁₅ := &checkReference t₁₄ &(referenceTypeError (some "writeHead") "call");
+                  match r₁₅ with
+                  | injl(t₁₅) => let t₁₆ := #(.int 403);
+                    let t₁₇ := ref((#(), list((utf16("Content-Type"), utf16("application/json")))));
+                    do: &ServerResponse.writeHead_2 t₁₅ t₁₆ t₁₇
+                  | injr(e) => return: injr(e)) ;;;
+                 (let t₁₈ := res;
+                  let r₁₉ := &checkReference t₁₈ &(referenceTypeError (some "end") "call");
+                  match r₁₉ with
+                  | injl(t₁₉) => let r₂₃ := (let t₂₀ := result;
+                     let r₂₁ := &checkReference t₂₀ &(referenceTypeError (some "message") "get");
+                     match r₂₁ with
+                     | injl(t₂₂) => injl(!(t₂₂ .ₗ utf16("message")))
+                     | injr(e) => injr(e));
+                    match r₂₃ with
+                    | injl(t₂₃) => let t₂₄ := &Standard.JSON.stringify (ref((#(), list((utf16("jsonrpc"), utf16("2.0")), (utf16("error"), ref((#(), list((utf16("code"), #(.int (-32000))), (utf16("message"), t₂₃))))), (utf16("id"), null))))) undefined undefined;
+                      do: &Writable.end_2 t₁₉ t₂₄ undefined
+                    | injr(e) => return: injr(e)
+                  | injr(e) => return: injr(e)) ;;;
+                 return: injl(#(.bool false))
+               | injr(e) => return: injr(e)
              | injr(e) => return: injr(e)
            | injr(e) => return: injr(e))))
 

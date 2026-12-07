@@ -14,9 +14,6 @@ open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLe
 the code takes an instance, and it assumes the spec of each external that it reaches, so it holds
 for every implementation that meets the specs. -/
 class Impls where
-  /-- The implementation of `validateHostHeader`
-  (packages/server/src/server/middleware/hostHeaderValidation.ts:17). -/
-  «server.server.middleware.hostHeaderValidation.validateHostHeader» : Val
   /-- The implementation of `HonoRequest.header`
   (node_modules/.pnpm/hono@4.12.9/node_modules/hono/dist/types/request.d.ts:112). -/
   «HonoRequest.header_2» : Val
@@ -26,15 +23,15 @@ class Impls where
   /-- The implementation of `Context.json`
   (node_modules/.pnpm/hono@4.12.9/node_modules/hono/dist/types/context.d.ts:130). -/
   «Context.json_1» : Val
-  /-- The implementation of `localhostAllowedHostnames`
-  (packages/server/src/server/middleware/hostHeaderValidation.ts:40). -/
-  «server.server.middleware.hostHeaderValidation.localhostAllowedHostnames» : Val
-  /-- The implementation of `validateOriginHeader`
-  (packages/server/src/server/middleware/originValidation.ts:43). -/
-  «server.server.middleware.originValidation.validateOriginHeader» : Val
-  /-- The implementation of `localhostAllowedOrigins`
-  (packages/server/src/server/middleware/originValidation.ts:75). -/
-  «server.server.middleware.originValidation.localhostAllowedOrigins» : Val
+  /-- The implementation of `URL.hostname`
+  (node_modules/.pnpm/@types+node@24.12.0/node_modules/@types/node/url.d.ts:550). -/
+  «URL.hostname» : Val
+  /-- The implementation of `new URL`
+  (node_modules/.pnpm/@types+node@24.12.0/node_modules/@types/node/url.d.ts:493). -/
+  «URL.new» : Val
+  /-- The implementation of `URL.protocol`
+  (node_modules/.pnpm/@types+node@24.12.0/node_modules/@types/node/url.d.ts:714). -/
+  «URL.protocol» : Val
 
 variable [Impls]
 

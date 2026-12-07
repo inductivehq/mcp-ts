@@ -1,13 +1,19 @@
 import McpInboundClassification.Triple.src.shared.envelope.Triples.Defs
+import McpInboundClassification.Spec.Intent.Predicates
 
 namespace McpInboundClassification.src.shared.envelope
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-@[simp] abbrev requestMetaOf.requires (_ : requestMetaOf.Pre) : Prop := True
+@[simp] abbrev requestMetaOf.requires (preState : requestMetaOf.Pre) : Prop :=
+  McpInboundClassification.Intent.UnknownNoForeign preState.params
 
-@[simp] abbrev requestMetaOf.ensures (_ : requestMetaOf.Post) : Prop := True
+@[simp] abbrev requestMetaOf.ensures (postState : requestMetaOf.Post) : Prop :=
+  (∃ metaEntries, postState.ret = some (.object metaEntries) ∧
+    McpInboundClassification.Intent.MetaEntriesOf postState.old.params metaEntries) ∨
+  (postState.ret = none ∧
+    ∀ metaEntries, ¬ McpInboundClassification.Intent.MetaEntriesOf postState.old.params metaEntries)
 
-@[simp] abbrev requestMetaOf.throws (_ : requestMetaOf.Thrown) : Prop := True
+@[simp] abbrev requestMetaOf.throws (_ : requestMetaOf.Thrown) : Prop := False
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]

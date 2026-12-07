@@ -17,7 +17,21 @@ theorem localhostHostValidation.wp_proof
     (wp_hostHeaderValidation : hostHeaderValidation.spec (GF := GF))
     (h_localhostAllowedHostnames : server.server.middleware.hostHeaderValidation.localhostAllowedHostnames.spec (GF := GF)) :
     localhostHostValidation.spec (GF := GF) := by
-  sorry
+  iintro %post - Hpost
+  wp_rec
+  wp_pures
+  wp_apply (h_localhostAllowedHostnames .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, -⟩
+  · ipureintro; trivial
+  wp_pures
+  wp_apply (wp_hostHeaderValidation arrLoc arrModel) $$ [Harr] with %ret1 %retM1 ⟨_, Hfn, -⟩
+  · isplitl [Harr]
+    · iexact Harr
+    · ipureintro; trivial
+  wp_pures
+  iapply Hpost
+  isplitl [Hfn]
+  · iexact Hfn
+  · ipureintro; trivial
 
 end
 

@@ -16,7 +16,7 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 abbrev originValidation.spec : Prop :=
-  originValidation.triple (GF := GF) originValidation.requires originValidation.ensures
+  originValidation.triple (GF := GF) .frozen originValidation.requires originValidation.ensures
 
 end
 

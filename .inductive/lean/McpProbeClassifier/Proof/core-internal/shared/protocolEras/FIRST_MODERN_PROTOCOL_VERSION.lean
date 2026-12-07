@@ -11,7 +11,12 @@ local bi (IProp GF)
 
 theorem FIRST_MODERN_PROTOCOL_VERSION.wp_proof :
     FIRST_MODERN_PROTOCOL_VERSION.spec (GF := GF) := by
-  sorry
+  iintro %post _ Hpost
+  wp_rec
+  imodintro
+  iapply Hpost
+  ipureintro
+  exact ⟨rfl, trivial⟩
 
 end
 

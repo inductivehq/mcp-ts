@@ -22,12 +22,6 @@ roots = [
 tsconfig = "packages/middleware/node/tsconfig.json"
 out = ".inductive/lean/McpMiddlewareNode"
 module = "McpMiddlewareNode"
-external = [
-  "server.server.middleware.hostHeaderValidation.validateHostHeader",
-  "server.server.middleware.hostHeaderValidation.localhostAllowedHostnames",
-  "server.server.middleware.originValidation.validateOriginHeader",
-  "server.server.middleware.originValidation.localhostAllowedOrigins",
-]
 umbrella = false
 
 # Express Host and Origin middleware adapters.
@@ -39,12 +33,6 @@ roots = [
 tsconfig = "packages/middleware/express/tsconfig.json"
 out = ".inductive/lean/McpMiddlewareExpress"
 module = "McpMiddlewareExpress"
-external = [
-  "server.server.middleware.hostHeaderValidation.validateHostHeader",
-  "server.server.middleware.hostHeaderValidation.localhostAllowedHostnames",
-  "server.server.middleware.originValidation.validateOriginHeader",
-  "server.server.middleware.originValidation.localhostAllowedOrigins",
-]
 umbrella = false
 
 # Hono Host and Origin middleware adapters.
@@ -56,12 +44,6 @@ roots = [
 tsconfig = "packages/middleware/hono/tsconfig.json"
 out = ".inductive/lean/McpMiddlewareHono"
 module = "McpMiddlewareHono"
-external = [
-  "server.server.middleware.hostHeaderValidation.validateHostHeader",
-  "server.server.middleware.hostHeaderValidation.localhostAllowedHostnames",
-  "server.server.middleware.originValidation.validateOriginHeader",
-  "server.server.middleware.originValidation.localhostAllowedOrigins",
-]
 umbrella = false
 
 # Server subscriptions/listen filter narrowing and event-to-notification mapping.

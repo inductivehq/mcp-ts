@@ -16,7 +16,6 @@ set_option linter.iris.dupNamespace false in
 argument that `originValidation` writes has its model after the call, and `ret` is the result. -/
 structure originValidation.Post where
   old : originValidation.Pre
-  allowedOriginHostnames : List (List UInt16)
   ret : Val → Val → Sum Bool Val → Prop
 
 section
@@ -26,18 +25,18 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 /-- The Hoare triple of `originValidation`
-(packages/middleware/node/src/middleware/originValidation.ts:27). It writes
-`allowedOriginHostnames`, so the caller gives exclusive access to it and gets its new model back.
+(packages/middleware/node/src/middleware/originValidation.ts:27). It only reads
+`allowedOriginHostnames`, so the caller gives it with permission `p`, and its model stays the same.
 The result is a function value. -/
-abbrev originValidation.triple
+abbrev originValidation.triple (p : Perm)
     («requires» : originValidation.Pre → Prop) («ensures» : originValidation.Post → Prop) : Prop :=
   ∀ (allowedOriginHostnames : Loc) (allowedOriginHostnames₀ : List (List UInt16)),
-    {{ arrayAt (GF := GF) allowedOriginHostnames (DFrac.own 1) strElem allowedOriginHostnames₀ ∗
+    {{ arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗
        ⌜«requires» ⟨allowedOriginHostnames₀⟩⌝ }}
       il(&originValidation #(.loc allowedOriginHostnames))
-    {{ (allowedOriginHostnames₁ : List (List UInt16)) (ret₁ : Val) (retM₁ : Val → Val → Sum Bool Val → Prop), RET ret₁;
-       arrayAt (GF := GF) allowedOriginHostnames (DFrac.own 1) strElem allowedOriginHostnames₁ ∗ fnAtT2 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
-       ⌜«ensures» ⟨⟨allowedOriginHostnames₀⟩, allowedOriginHostnames₁, retM₁⟩⌝ }}
+    {{ (ret₁ : Val) (retM₁ : Val → Val → Sum Bool Val → Prop), RET ret₁;
+       arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗ fnAtT2 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
+       ⌜«ensures» ⟨⟨allowedOriginHostnames₀⟩, retM₁⟩⌝ }}
 
 end
 

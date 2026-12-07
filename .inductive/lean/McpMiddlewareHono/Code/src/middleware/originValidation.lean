@@ -25,8 +25,8 @@ def src.middleware.originValidation.originValidation : Val := il_val%
   λ turn' allowedOriginHostnames,
     &exceptionDo (
       return: (λ c next,
-         injl(let t₂₃ := (λ task',
-            let t₂₂ := (let t₂₁ := &exceptionDoThrows (
+         injl(let t₂₄ := (λ task',
+            let t₂₃ := (let t₂₂ := &exceptionDoThrows (
                let r₄ := (let t₁ := c;
                 let r₂ := &checkReference t₁ &(referenceTypeError (some "req") "get");
                 match r₂ with
@@ -37,43 +37,46 @@ def src.middleware.originValidation.originValidation : Val := il_val%
                  let r₆ := &checkReference t₅ &(referenceTypeError (some "header") "call");
                  match r₆ with
                  | injl(t₆) => let t₇ := utf16("origin");
-                   let result := &server.server.middleware.originValidation.validateOriginHeader (&HonoRequest.header_2 t₆ t₇) allowedOriginHostnames;
-                   (let r₁₁ := (let t₈ := result;
-                     let r₉ := &checkReference t₈ &(referenceTypeError (some "ok") "get");
-                     match r₉ with
-                     | injl(t₁₀) => injl(!(t₁₀ .ₗ utf16("ok")))
-                     | injr(e) => injr(e));
-                    match r₁₁ with
-                    | injl(t₁₁) => if ~t₁₁ then
-                        (let t₁₂ := c;
-                         let r₁₃ := &checkReference t₁₂ &(referenceTypeError (some "json") "call");
-                         match r₁₃ with
-                         | injl(t₁₃) => let r₁₇ := (let t₁₄ := result;
-                            let r₁₅ := &checkReference t₁₄ &(referenceTypeError (some "message") "get");
-                            match r₁₅ with
-                            | injl(t₁₆) => injl(!(t₁₆ .ₗ utf16("message")))
-                            | injr(e) => injr(e));
-                           match r₁₇ with
-                           | injl(t₁₇) => let t₁₈ := ref((#(), list((utf16("jsonrpc"), utf16("2.0")), (utf16("error"), ref((#(), list((utf16("code"), #(.int (-32000))), (utf16("message"), t₁₇))))), (utf16("id"), null))));
-                             let t₁₉ := #(.int 403);
-                             return: injl(&Context.json_1 t₁₃ t₁₈ t₁₉ undefined)
-                           | injr(e) => return: injr(e)
-                         | injr(e) => return: injr(e))
-                      else
-                        do: #()
-                    | injr(e) => return: injr(e)) ;;;
-                   let r₂₀ := next #();
-                   match r₂₀ with
-                   | injl(t₂₀) => return: injl(&awaitT turn' task' t₂₀)
+                   let r₈ := &server.server.middleware.originValidation.validateOriginHeader (&HonoRequest.header_2 t₆ t₇) allowedOriginHostnames;
+                   match r₈ with
+                   | injl(t₈) => let result := t₈;
+                     (let r₁₂ := (let t₉ := result;
+                       let r₁₀ := &checkReference t₉ &(referenceTypeError (some "ok") "get");
+                       match r₁₀ with
+                       | injl(t₁₁) => injl(!(t₁₁ .ₗ utf16("ok")))
+                       | injr(e) => injr(e));
+                      match r₁₂ with
+                      | injl(t₁₂) => if ~t₁₂ then
+                          (let t₁₃ := c;
+                           let r₁₄ := &checkReference t₁₃ &(referenceTypeError (some "json") "call");
+                           match r₁₄ with
+                           | injl(t₁₄) => let r₁₈ := (let t₁₅ := result;
+                              let r₁₆ := &checkReference t₁₅ &(referenceTypeError (some "message") "get");
+                              match r₁₆ with
+                              | injl(t₁₇) => injl(!(t₁₇ .ₗ utf16("message")))
+                              | injr(e) => injr(e));
+                             match r₁₈ with
+                             | injl(t₁₈) => let t₁₉ := ref((#(), list((utf16("jsonrpc"), utf16("2.0")), (utf16("error"), ref((#(), list((utf16("code"), #(.int (-32000))), (utf16("message"), t₁₈))))), (utf16("id"), null))));
+                               let t₂₀ := #(.int 403);
+                               return: injl(&Context.json_1 t₁₄ t₁₉ t₂₀ undefined)
+                             | injr(e) => return: injr(e)
+                           | injr(e) => return: injr(e))
+                        else
+                          do: #()
+                      | injr(e) => return: injr(e)) ;;;
+                     let r₂₁ := next #();
+                     match r₂₁ with
+                     | injl(t₂₁) => return: injl(&awaitT turn' task' t₂₁)
+                     | injr(e) => return: injr(e)
                    | injr(e) => return: injr(e)
                  | injr(e) => return: injr(e)
                | injr(e) => return: injr(e));
-             &throwOutT turn' task' t₂₁);
-            if t₂₂ = #() then
+             &throwOutT turn' task' t₂₂);
+            if t₂₃ = #() then
               undefined
             else
-              t₂₂);
-         &asyncT turn' t₂₃)))
+              t₂₃);
+         &asyncT turn' t₂₄)))
 
 /-- `localhostOriginValidation` (packages/middleware/hono/src/middleware/originValidation.ts:36). -/
 def src.middleware.originValidation.localhostOriginValidation : Val := il_val%
