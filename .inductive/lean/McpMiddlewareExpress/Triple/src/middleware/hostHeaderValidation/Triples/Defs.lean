@@ -2,23 +2,25 @@
 import McpMiddlewareExpress.Code.src.middleware.hostHeaderValidation
 import McpMiddlewareExpress.Types
 import InductiveLean.TypeScript.FunctionThrow.Defs
+import InductiveLean.TypeScript.Effect.Defs
 import InductiveLean.TypeScript.Unknown.Defs
 
 namespace McpMiddlewareExpress.src.middleware.hostHeaderValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
 set_option linter.iris.dupNamespace false in
+set_option linter.unusedVariables false in
 /-- The arguments of `hostHeaderValidation` before a call. An object argument is its model. -/
-structure hostHeaderValidation.Pre where
+structure hostHeaderValidation.Pre (Eff : Type) where
   allowedHostnames : List (List UInt16)
 
 set_option linter.iris.dupNamespace false in
 /-- The state after a call of `hostHeaderValidation`. `old` is the state before the call, each
 object argument that `hostHeaderValidation` writes has its model after the call, and `ret` is the
 result. -/
-structure hostHeaderValidation.Post where
-  old : hostHeaderValidation.Pre
-  ret : Val → Val → Val → Sum Unknown Val → Prop
+structure hostHeaderValidation.Post (Eff : Type) where
+  old : hostHeaderValidation.Pre Eff
+  ret : Eff → Val → Val → Val → Eff → Sum Unknown Val → Prop
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -30,14 +32,14 @@ set_option linter.iris.dupNamespace false in
 (packages/middleware/express/src/middleware/hostHeaderValidation.ts:23). It only reads
 `allowedHostnames`, so the caller gives it with permission `p`, and its model stays the same. The
 result is a function value. -/
-abbrev hostHeaderValidation.triple (p : Perm)
-    («requires» : hostHeaderValidation.Pre → Prop) («ensures» : hostHeaderValidation.Post → Prop) : Prop :=
+abbrev hostHeaderValidation.triple (Eff : Type) (effOwn : Eff → IProp GF) (p : Perm)
+    («requires» : hostHeaderValidation.Pre Eff → Prop) («ensures» : hostHeaderValidation.Post Eff → Prop) : Prop :=
   ∀ (allowedHostnames : Loc) (allowedHostnames₀ : List (List UInt16)),
     {{ arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗
        ⌜«requires» ⟨allowedHostnames₀⟩⌝ }}
       il(&hostHeaderValidation #(.loc allowedHostnames))
-    {{ (ret₁ : Val) (retM₁ : Val → Val → Val → Sum Unknown Val → Prop), RET ret₁;
-       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ fnAtT3 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => m) unknownAt ret₁ retM₁ ∗
+    {{ (ret₁ : Val) (retM₁ : Eff → Val → Val → Val → Eff → Sum Unknown Val → Prop), RET ret₁;
+       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ fnAtET3 (GF := GF) effOwn (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => m) unknownAt ret₁ retM₁ ∗
        ⌜«ensures» ⟨⟨allowedHostnames₀⟩, retM₁⟩⌝ }}
 
 end
@@ -47,15 +49,16 @@ end McpMiddlewareExpress.src.middleware.hostHeaderValidation
 namespace McpMiddlewareExpress.src.middleware.hostHeaderValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
+set_option linter.unusedVariables false in
 /-- The arguments of `localhostHostValidation` before a call. An object argument is its model. -/
-structure localhostHostValidation.Pre where
+structure localhostHostValidation.Pre (Eff : Type) where
 
 /-- The state after a call of `localhostHostValidation`. `old` is the state before the call, each
 object argument that `localhostHostValidation` writes has its model after the call, and `ret` is the
 result. -/
-structure localhostHostValidation.Post where
-  old : localhostHostValidation.Pre
-  ret : Val → Val → Val → Sum Unknown Val → Prop
+structure localhostHostValidation.Post (Eff : Type) where
+  old : localhostHostValidation.Pre Eff
+  ret : Eff → Val → Val → Val → Eff → Sum Unknown Val → Prop
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -65,12 +68,12 @@ local bi (IProp GF)
 /-- The Hoare triple of `localhostHostValidation`
 (packages/middleware/express/src/middleware/hostHeaderValidation.ts:50). The result is a function
 value. -/
-abbrev localhostHostValidation.triple
-    («requires» : localhostHostValidation.Pre → Prop) («ensures» : localhostHostValidation.Post → Prop) : Prop :=
+abbrev localhostHostValidation.triple (Eff : Type) (effOwn : Eff → IProp GF)
+    («requires» : localhostHostValidation.Pre Eff → Prop) («ensures» : localhostHostValidation.Post Eff → Prop) : Prop :=
   {{ ⌜«requires» ⟨⟩⌝ }}
     il(&localhostHostValidation #())
-  {{ (ret₁ : Val) (retM₁ : Val → Val → Val → Sum Unknown Val → Prop), RET ret₁;
-     fnAtT3 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => m) unknownAt ret₁ retM₁ ∗
+  {{ (ret₁ : Val) (retM₁ : Eff → Val → Val → Val → Eff → Sum Unknown Val → Prop), RET ret₁;
+     fnAtET3 (GF := GF) effOwn (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => m) unknownAt ret₁ retM₁ ∗
      ⌜«ensures» ⟨⟨⟩, retM₁⟩⌝ }}
 
 end

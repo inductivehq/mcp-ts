@@ -1,3 +1,4 @@
+import McpMiddlewareHono.Spec.Intent.Predicates
 import McpMiddlewareHono.Triple.server.server.middleware.hostHeaderValidation.Triples.Defs
 
 namespace McpMiddlewareHono.server.server.middleware.hostHeaderValidation
@@ -7,17 +8,14 @@ set_option linter.iris.dupNamespace false in
 @[simp] abbrev localhostAllowedHostnames.requires (_ : localhostAllowedHostnames.Pre) : Prop := True
 
 set_option linter.iris.dupNamespace false in
-@[simp] abbrev localhostAllowedHostnames.ensures (_ : localhostAllowedHostnames.Post) : Prop := True
+@[simp] abbrev localhostAllowedHostnames.ensures (s : localhostAllowedHostnames.Post) : Prop :=
+  s.ret = Intent.localhostAllowlist
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
-variable [Impls]
 local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
-/-- `localhostAllowedHostnames` is `--external`, so tsleanc checks only its signature. Nothing
-proves this spec, and nothing checks the body of `localhostAllowedHostnames` against it. Every
-theorem that reaches `localhostAllowedHostnames` takes it as a hypothesis. -/
 abbrev localhostAllowedHostnames.spec : Prop :=
   ∀ p, localhostAllowedHostnames.triple (GF := GF) p localhostAllowedHostnames.requires localhostAllowedHostnames.ensures
 

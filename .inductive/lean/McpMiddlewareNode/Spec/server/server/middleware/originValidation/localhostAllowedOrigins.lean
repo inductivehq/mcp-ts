@@ -1,3 +1,4 @@
+import McpMiddlewareNode.Spec.Intent.Predicates
 import McpMiddlewareNode.Triple.server.server.middleware.originValidation.Triples.Defs
 
 namespace McpMiddlewareNode.server.server.middleware.originValidation
@@ -7,17 +8,14 @@ set_option linter.iris.dupNamespace false in
 @[simp] abbrev localhostAllowedOrigins.requires (_ : localhostAllowedOrigins.Pre) : Prop := True
 
 set_option linter.iris.dupNamespace false in
-@[simp] abbrev localhostAllowedOrigins.ensures (_ : localhostAllowedOrigins.Post) : Prop := True
+@[simp] abbrev localhostAllowedOrigins.ensures (s : localhostAllowedOrigins.Post) : Prop :=
+  s.ret = Intent.localhostAllowlist
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
-variable [Impls]
 local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
-/-- `localhostAllowedOrigins` is `--external`, so tsleanc checks only its signature. Nothing proves
-this spec, and nothing checks the body of `localhostAllowedOrigins` against it. Every theorem that
-reaches `localhostAllowedOrigins` takes it as a hypothesis. -/
 abbrev localhostAllowedOrigins.spec : Prop :=
   ∀ p, localhostAllowedOrigins.triple (GF := GF) p localhostAllowedOrigins.requires localhostAllowedOrigins.ensures
 

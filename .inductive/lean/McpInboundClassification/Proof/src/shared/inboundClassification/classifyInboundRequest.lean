@@ -179,11 +179,15 @@ theorem classifyInboundRequest.wp_core
   intro boundary hContract outPerm request request₀
   have ⟨hToUpper, hReqGuard, hReqShape, hNotifGuard, hNotifShape, hResGuard, hErrGuard, _,
     hProtoNew, _, _, _, _, _, _, _⟩ := hContract
-  iintro %post ⟨HreqOwn, %hBodyNF⟩ Hpost
+  iintro %post ⟨HreqOwn, -⟩ Hpost
   iunfold InboundHttpRequest.own at HreqOwn
-  icases HreqOwn with ⟨%reqLoc, %rfl, HidReq, HhttpMethod, HpvHdr, HmmHdr, HmnHdr, ⟨%wBody, HbodyField, #HbodyUnk⟩⟩
+  icases HreqOwn with ⟨%reqLoc, %rfl, HidReq, HhttpMethod, HpvHdr, HmmHdr, HmnHdr, ⟨%wBody, HbodyField, #HbodyUnk, %hBodyNoForeign⟩⟩
+  have hBodyNF : McpInboundClassification.Intent.UnknownNoForeign request₀.body :=
+    src.shared.envelope.UnknownNoForeign.of_noForeign hBodyNoForeign
   have hBodyNotF : request₀.body.isForeign = false :=
     src.shared.envelope.UnknownNoForeign.not_foreign hBodyNF
+  have hNfPure : ⊢ iprop(⌜request₀.body.noForeign = true⌝) := by ipureintro; exact hBodyNoForeign
+  ihave #HnfPure := hNfPure
   wp_rec
   wp_pures
   wp_alloc reqRef with HreqRef
@@ -385,7 +389,8 @@ theorem classifyInboundRequest.wp_core
         isplitl [HidReq HhttpMethod HpvHdr HmmHdr HmnHdr HbodyField]
         · iunfold InboundHttpRequest.own; iexists reqLoc; isplitr; · ipureintro; rfl
           iframe
-          iexact HbodyUnk
+          isplit; · iexact HbodyUnk
+          ipureintro; exact hBodyNoForeign
         isplitl [HoutOwn]; · iexact HoutOwn
         ipureintro
         have hNoPost : ¬ McpInboundClassification.Intent.PostedRequest boundary request₀ := by
@@ -454,7 +459,8 @@ theorem classifyInboundRequest.wp_core
         isplitl [HidReq HhttpMethod HpvHdr HmmHdr HmnHdr HbodyField]
         · iunfold InboundHttpRequest.own; iexists reqLoc; isplitr; · ipureintro; rfl
           iframe
-          iexact HbodyUnk
+          isplit; · iexact HbodyUnk
+          ipureintro; exact hBodyNoForeign
         isplitl [HoutOwn]; · iexact HoutOwn
         ipureintro
         have hNoPost : ¬ McpInboundClassification.Intent.PostedRequest boundary request₀ := by
@@ -517,7 +523,9 @@ theorem classifyInboundRequest.wp_core
             iintro #H
             iunfold src.types.types.JSONRPCRequest.own
             isplit; · iexact H
-            ipureintro; exact hReqSh
+            ipureintro
+            rcases hReqSh with ⟨es, hEsEq, h1, h2, h3⟩
+            exact ⟨es, hEsEq, h1, h2, h3, by rw [← hBodyObj]; exact hBodyNoForeign⟩
           have hObjEnt :
               unknownAt (GF := GF) wBody request₀.body ⊢
                 unknownAt (GF := GF) wBody (.object bodyEntries) := by
@@ -531,7 +539,7 @@ theorem classifyInboundRequest.wp_core
             (mcpNameHeader := mnTrim)
             (body := request₀.body)
             (w₅ := wBody))
-            $$ HidO1 Ho1Http Ho1PV Ho1MM Ho1MN Ho1Body HbodyUnk with Ho1Own
+            $$ HidO1 Ho1Http Ho1PV Ho1MM Ho1MN Ho1Body HbodyUnk HnfPure with Ho1Own
           wp_pures
           wp_load; wp_pures
           wp_apply (wp_classifyRequestBody boundary hContract outPerm il_val(#(.loc o1Loc)) request₁ wBody (.object bodyEntries))
@@ -547,7 +555,8 @@ theorem classifyInboundRequest.wp_core
             isplitl [HidReq HhttpMethod HpvHdr HmmHdr HmnHdr HbodyField]
             · iunfold InboundHttpRequest.own; iexists reqLoc; isplitr; · ipureintro; rfl
               iframe
-              iexact HbodyUnk
+              isplit; · iexact HbodyUnk
+              ipureintro; exact hBodyNoForeign
             isplitl [HoutOwn]; · iexact HoutOwn
             ipureintro
             dsimp only [classifyRequestBody.ensures] at hCrbEns
@@ -620,7 +629,9 @@ theorem classifyInboundRequest.wp_core
               iintro #H
               iunfold src.types.types.JSONRPCNotification.own
               isplit; · iexact H
-              ipureintro; exact hNotifSh
+              ipureintro
+              rcases hNotifSh with ⟨es, hEsEq, h1, h2⟩
+              exact ⟨es, hEsEq, h1, h2, by rw [← hBodyObj]; exact hBodyNoForeign⟩
             have hObjEnt :
                 unknownAt (GF := GF) wBody request₀.body ⊢
                   unknownAt (GF := GF) wBody (.object bodyEntries) := by
@@ -634,7 +645,7 @@ theorem classifyInboundRequest.wp_core
               (mcpNameHeader := mnTrim)
               (body := request₀.body)
               (w₅ := wBody))
-              $$ HidO1 Ho1Http Ho1PV Ho1MM Ho1MN Ho1Body HbodyUnk with Ho1Own
+              $$ HidO1 Ho1Http Ho1PV Ho1MM Ho1MN Ho1Body HbodyUnk HnfPure with Ho1Own
             wp_pures
             wp_load; wp_pures
             wp_apply (wp_classifyNotificationBody boundary hContract outPerm il_val(#(.loc o1Loc)) request₁ wBody (.object bodyEntries))
@@ -650,7 +661,8 @@ theorem classifyInboundRequest.wp_core
               isplitl [HidReq HhttpMethod HpvHdr HmmHdr HmnHdr HbodyField]
               · iunfold InboundHttpRequest.own; iexists reqLoc; isplitr; · ipureintro; rfl
                 iframe
-                iexact HbodyUnk
+                isplit; · iexact HbodyUnk
+                ipureintro; exact hBodyNoForeign
               isplitl [HoutOwn]; · iexact HoutOwn
               ipureintro
               dsimp only [classifyNotificationBody.ensures] at hCnbEns
@@ -699,7 +711,8 @@ theorem classifyInboundRequest.wp_core
               isplitl [HidReq HhttpMethod HpvHdr HmmHdr HmnHdr HbodyField]
               · iunfold InboundHttpRequest.own; iexists reqLoc; isplitr; · ipureintro; rfl
                 iframe
-                iexact HbodyUnk
+                isplit; · iexact HbodyUnk
+                ipureintro; exact hBodyNoForeign
               iunfold InboundLadderRejection.own at HrejOwn
               icases HrejOwn with ⟨HoutOwn, -⟩
               isplitl [HoutOwn]; · iexact HoutOwn
@@ -732,7 +745,8 @@ theorem classifyInboundRequest.wp_core
     isplitl [HidReq HhttpMethod HpvHdr HmmHdr HmnHdr HbodyField]
     · iunfold InboundHttpRequest.own; iexists reqLoc; isplitr; · ipureintro; rfl
       iframe
-      iexact HbodyUnk
+      isplit; · iexact HbodyUnk
+      ipureintro; exact hBodyNoForeign
     isplitl [HoutOwn]; · iexact HoutOwn
     ipureintro
     exact cir_post_not_post hNotPost rfl

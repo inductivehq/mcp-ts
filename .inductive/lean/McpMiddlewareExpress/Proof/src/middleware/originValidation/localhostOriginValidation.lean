@@ -17,13 +17,15 @@ theorem localhostOriginValidation.wp_proof
     (wp_originValidation : originValidation.spec (GF := GF))
     (h_localhostAllowedOrigins : server.server.middleware.originValidation.localhostAllowedOrigins.spec (GF := GF)) :
     localhostOriginValidation.spec (GF := GF) := by
+  intro urlBoundary expressBoundary effOwn hUrlContract hExpressContract
   iintro %post - Hpost
   wp_rec
   wp_pures
-  wp_apply (h_localhostAllowedOrigins .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, -⟩
+  wp_apply (h_localhostAllowedOrigins .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, %hLocalEns⟩
   · ipureintro; trivial
+  dsimp only [server.server.middleware.originValidation.localhostAllowedOrigins.ensures] at hLocalEns
   wp_pures
-  wp_apply (wp_originValidation arrLoc arrModel) $$ [Harr] with %ret1 %retM1 ⟨_, Hfn, -⟩
+  wp_apply (wp_originValidation urlBoundary expressBoundary effOwn hUrlContract hExpressContract arrLoc arrModel) $$ [Harr] with %ret1 %retM1 ⟨_, Hfn, %hOrigEns⟩
   · isplitl [Harr]
     · iexact Harr
     · ipureintro; trivial
@@ -31,7 +33,10 @@ theorem localhostOriginValidation.wp_proof
   iapply Hpost
   isplitl [Hfn]
   · iexact Hfn
-  · ipureintro; trivial
+  · ipureintro
+    intro s₀ req res next s₁ outcome hRet
+    rw [← hLocalEns]
+    exact hOrigEns s₀ req res next s₁ outcome hRet
 
 end
 

@@ -9,101 +9,6 @@ import McpServerMiddleware.Spec.URL.protocol
 namespace McpServerMiddleware.src.server.middleware.originValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-set_option hygiene false in
-/-- The `true` result of a hostname that is allowlisted. -/
-local macro "origin_true_leaf" : tactic => `(tactic| (
-    wp_pures
-    wp_apply OriginValidationResult.true.wp_alloc
-    · itrivial
-    iintro %l ⟨Hid, Hok, Horigin, Hhostname⟩
-    wp_pures
-    wp_store
-    wp_pures
-    wp_store
-    wp_pures
-    wp_load
-    wp_pures
-    wp_store
-    wp_pures
-    have hCells := OriginValidationResult.true.toPermCells (GF := GF) permission (l := l)
-      (origin := some header) (hostname := some parsed.hostname)
-    simp only [optionVal] at hCells
-    imod hCells $$ Hid Hok Horigin Hhostname with Hobject
-    imodintro
-    iapply Hpost
-    ileft
-    iexists _, _
-    isplitr
-    · ipureintro
-      rfl
-    · iframe Harray Hobject
-      ipureintro
-      exact ensures_true_allowed urlBoundary header allowedOriginHostnames₀ parsed hParse' hEmpty hAllowlisted))
-
-set_option hygiene false in
-/-- The `invalid_origin` result of a hostname that is not allowlisted. -/
-local macro "origin_false_leaf" : tactic => `(tactic| (
-    wp_pures
-    wp_apply OriginValidationResult.false.wp_alloc
-    · itrivial
-    iintro %l ⟨Hid, Hok, Hcode, Hmessage, Horigin, Hhostname⟩
-    wp_pures
-    wp_store
-    wp_pures
-    wp_store
-    wp_pures
-    wp_load
-    wp_pures
-    wp_store
-    wp_pures
-    wp_store
-    wp_pures
-    wp_load
-    wp_pures
-    wp_store
-    wp_pures
-    have hCells := OriginValidationResult.false.toPermCells (GF := GF) permission (l := l)
-      (errorCode := [0x69, 0x6e, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x5f, 0x6f, 0x72, 0x69, 0x67, 0x69, 0x6e])
-      (message := [0x49, 0x6e, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x20, 0x4f, 0x72, 0x69, 0x67, 0x69, 0x6e, 0x3a, 0x20] ++ parsed.hostname) (originHeader := some header)
-      (hostname := some parsed.hostname)
-    simp only [optionVal] at hCells
-    imod hCells $$ Hid Hok Hcode [] Hmessage Horigin Hhostname with Hobject
-    · ipureintro
-      trivial
-    imodintro
-    iapply Hpost
-    ileft
-    iexists _, _
-    isplitr
-    · ipureintro
-      rfl
-    · iframe Harray Hobject
-      ipureintro
-      exact ensures_false_not_allowed urlBoundary header hNonEmpty allowedOriginHostnames₀ parsed
-        hParse' hEmpty hNotAllowlisted _ _ _))
-
-set_option hygiene false in
-/-- The hostname allowlist check, once the scheme check has not allowed the origin. -/
-local macro "origin_hostname_check" : tactic => `(tactic| (
-    wp_apply wp_checkReference_loc $$ [] with -
-    · itrivial
-    wp_pures
-    wp_load
-    wp_pures
-    wp_apply (wp_arrayIncludes parsed.hostname (location := allowedOriginHostnames) (fraction := permission.dfrac) (elementOwn := strElem) (models := allowedOriginHostnames₀)) $$ [Harray] with Harray
-    · iexact Harray
-    wp_pures
-    by_cases hMember : parsed.hostname ∈ allowedOriginHostnames₀
-    · have hAllowlisted : Intent.originAllowlisted allowedOriginHostnames₀ parsed := Or.inl hMember
-      simp only [hMember, decide_true, Bool.not_true]
-      origin_true_leaf
-    · have hNotAllowlisted : ¬ Intent.originAllowlisted allowedOriginHostnames₀ parsed := by
-        rintro (hIn | hScheme)
-        · exact hMember hIn
-        · exact hSchemeDenied hScheme
-      simp only [hMember, decide_false, Bool.not_false]
-      origin_false_leaf))
-
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
 variable [Impls]
@@ -292,7 +197,7 @@ theorem validateOriginHeader.wp_of_contract : validateOriginHeader.spec (GF := G
       have hSchemeEq : schemeValue = parsed.protocol := hSchemeEnsures parsed hOfVal
       subst hHostnameEq hSchemeEq
       by_cases hEmpty : parsed.hostname = []
-      · simp only [hEmpty, decide_true]
+      · simp only [hEmpty, _root_.decide_true]
         wp_pures
         wp_apply OriginValidationResult.false.wp_alloc
         · itrivial
@@ -325,47 +230,216 @@ theorem validateOriginHeader.wp_of_contract : validateOriginHeader.spec (GF := G
       · have hEmptyDecide : decide (parsed.hostname = []) = false := by simp [hEmpty]
         rw [hEmptyDecide]
         wp_pures
-        wp_load
-        wp_pures
-        by_cases hHttp : parsed.protocol = [104, 116, 116, 112, 58]
-        · have hSchemeDenied : ¬ (parsed.protocol ≠ utf16 "http:" ∧ parsed.protocol ≠ utf16 "https:" ∧
-              (parsed.protocol ++ utf16 "//*") ∈ allowedOriginHostnames₀) :=
-            fun hScheme => hScheme.1 (by rw [hHttp]; rfl)
-          simp only [hHttp, decide_true, Bool.not_true]
+        -- Compute `schemeAllowed` without duplicating the remainder of the function.
+        wp_bind (if (if ~(!(#(.loc schemeCell)) = utf16("http:")) then
+            ~(!(#(.loc schemeCell)) = utf16("https:"))
+          else
+            #(.bool false)) then
+            (let t₁₀ := #(.loc allowedOriginHostnames);
+             let r₁₁ := &checkReference t₁₀ &(referenceTypeError (some "includes") "call");
+             match r₁₁ with
+             | injl(t₁₁) => let t₁₂ := !(#(.loc schemeCell)) ++ utf16("//*");
+               injl(&arrayIncludes t₁₁ t₁₂)
+             | injr(e) => injr(e))
+          else
+            injl(#(.bool false)))
+        iapply (wp_wand (Φ := fun out => iprop(
+            arrayAt allowedOriginHostnames permission.dfrac strElem allowedOriginHostnames₀ ∗
+            schemeCell ↦ some il_val(#(.str16 parsed.protocol)) ∗
+            ⌜∃ schemeAllowed : Bool, out = il_val(injl(#(.bool schemeAllowed))) ∧
+              (schemeAllowed = true ↔
+                parsed.protocol ≠ utf16 "http:" ∧ parsed.protocol ≠ utf16 "https:" ∧
+                (parsed.protocol ++ utf16 "//*") ∈ allowedOriginHostnames₀)⌝)))
+          $$ [Harray HschemeCell]
+        · wp_load
           wp_pures
-          origin_hostname_check
-        · simp only [hHttp, decide_false, Bool.not_false]
-          wp_pures
-          wp_load
-          wp_pures
-          by_cases hHttps : parsed.protocol = [104, 116, 116, 112, 115, 58]
-          · have hSchemeDenied : ¬ (parsed.protocol ≠ utf16 "http:" ∧ parsed.protocol ≠ utf16 "https:" ∧
-                (parsed.protocol ++ utf16 "//*") ∈ allowedOriginHostnames₀) :=
-              fun hScheme => hScheme.2.1 (by rw [hHttps]; rfl)
-            simp only [hHttps, decide_true, Bool.not_true]
+          by_cases hHttp : parsed.protocol = [104, 116, 116, 112, 58]
+          · simp only [hHttp, _root_.decide_true, Bool.not_true]
             wp_pures
-            origin_hostname_check
-          · simp only [hHttps, decide_false, Bool.not_false]
-            wp_pures
-            wp_apply wp_checkReference_loc $$ [] with -
-            · itrivial
+            (try wp_if_false)
+            imodintro
+            iframe Harray HschemeCell
+            ipureintro
+            refine ⟨false, rfl, ?_⟩
+            constructor <;> intro h
+            · cases h
+            · exact absurd h.1 (by decide)
+          · simp only [hHttp, _root_.decide_false, Bool.not_false]
             wp_pures
             wp_load
             wp_pures
-            wp_apply (wp_arrayIncludes (parsed.protocol ++ [0x2f, 0x2f, 0x2a]) (location := allowedOriginHostnames) (fraction := permission.dfrac) (elementOwn := strElem) (models := allowedOriginHostnames₀)) $$ [Harray] with Harray
-            · iexact Harray
-            wp_pures
-            by_cases hSchemeMember : (parsed.protocol ++ [0x2f, 0x2f, 0x2a]) ∈ allowedOriginHostnames₀
-            · have hAllowlisted : Intent.originAllowlisted allowedOriginHostnames₀ parsed :=
-                Or.inr ⟨hHttp, hHttps, hSchemeMember⟩
-              simp only [hSchemeMember, decide_true, Bool.not_true]
-              origin_true_leaf
-            · have hSchemeDenied : ¬ (parsed.protocol ≠ utf16 "http:" ∧ parsed.protocol ≠ utf16 "https:" ∧
-                  (parsed.protocol ++ utf16 "//*") ∈ allowedOriginHostnames₀) :=
-                fun hScheme => hSchemeMember hScheme.2.2
-              simp only [hSchemeMember, decide_false, Bool.not_false]
+            by_cases hHttps : parsed.protocol = [104, 116, 116, 112, 115, 58]
+            · simp only [hHttps, _root_.decide_true, Bool.not_true]
               wp_pures
-              origin_hostname_check
+              (try wp_if_false)
+              imodintro
+              iframe Harray HschemeCell
+              ipureintro
+              refine ⟨false, rfl, ?_⟩
+              constructor <;> intro h
+              · cases h
+              · exact absurd h.2.1 (by decide)
+            · simp only [hHttps, _root_.decide_false, Bool.not_false]
+              wp_pures
+              (try wp_if_true); wp_pures
+              wp_apply wp_checkReference_loc $$ [] with -
+              · itrivial
+              wp_pures
+              wp_load
+              wp_pures
+              wp_apply (wp_arrayIncludes (parsed.protocol ++ [0x2f, 0x2f, 0x2a])
+                (location := allowedOriginHostnames) (fraction := permission.dfrac)
+                (elementOwn := strElem) (models := allowedOriginHostnames₀)) $$ [Harray] with Harray
+              · iexact Harray
+              wp_pures
+              by_cases hSchemeMember : (parsed.protocol ++ [0x2f, 0x2f, 0x2a]) ∈ allowedOriginHostnames₀
+              · simp only [hSchemeMember, _root_.decide_true]
+                imodintro
+                iframe Harray HschemeCell
+                ipureintro
+                refine ⟨true, rfl, ?_⟩
+                constructor <;> intro _
+                · exact ⟨hHttp, hHttps, hSchemeMember⟩
+                · rfl
+              · simp only [hSchemeMember, _root_.decide_false]
+                imodintro
+                iframe Harray HschemeCell
+                ipureintro
+                refine ⟨false, rfl, ?_⟩
+                constructor <;> intro h
+                · cases h
+                · exact absurd h.2.2 hSchemeMember
+        iintro %schemeOut ⟨Harray, HschemeCell, %schemeAllowed, %rfl, %hSchemeIff⟩
+        wp_pures
+        cases schemeAllowed with
+        | true =>
+          have hAllowlisted : Intent.originAllowlisted allowedOriginHostnames₀ parsed :=
+            Or.inr (hSchemeIff.1 rfl)
+          wp_pures
+          (try wp_if_false)
+          wp_pures
+          (try wp_if_false)
+          wp_pures
+          wp_apply OriginValidationResult.true.wp_alloc
+          · itrivial
+          iintro %l ⟨Hid, Hok, Horigin, Hhostname⟩
+          wp_pures
+          wp_store
+          wp_pures
+          wp_store
+          wp_pures
+          wp_load
+          wp_pures
+          wp_store
+          wp_pures
+          have hCells := OriginValidationResult.true.toPermCells (GF := GF) permission (l := l)
+            (origin := some header) (hostname := some parsed.hostname)
+          simp only [optionVal] at hCells
+          imod hCells $$ Hid Hok Horigin Hhostname with Hobject
+          imodintro
+          iapply Hpost
+          ileft
+          iexists _, _
+          isplitr
+          · ipureintro
+            rfl
+          · iframe Harray Hobject
+            ipureintro
+            exact ensures_true_allowed urlBoundary header allowedOriginHostnames₀ parsed hParse' hEmpty hAllowlisted
+        | false =>
+          have hSchemeDenied : ¬ (parsed.protocol ≠ utf16 "http:" ∧ parsed.protocol ≠ utf16 "https:" ∧
+              (parsed.protocol ++ utf16 "//*") ∈ allowedOriginHostnames₀) :=
+            fun hScheme => by have hT := hSchemeIff.2 hScheme; cases hT
+          wp_pures
+          (try wp_if_true)
+          wp_pures
+          wp_apply wp_checkReference_loc $$ [] with -
+          · itrivial
+          wp_pures
+          wp_load
+          wp_pures
+          wp_apply (wp_arrayIncludes parsed.hostname (location := allowedOriginHostnames)
+            (fraction := permission.dfrac) (elementOwn := strElem) (models := allowedOriginHostnames₀))
+            $$ [Harray] with Harray
+          · iexact Harray
+          wp_pures
+          by_cases hMember : parsed.hostname ∈ allowedOriginHostnames₀
+          · have hAllowlisted : Intent.originAllowlisted allowedOriginHostnames₀ parsed := Or.inl hMember
+            simp only [hMember, _root_.decide_true, Bool.not_true]
+            wp_pures
+            (try wp_if_false)
+            wp_pures
+            wp_apply OriginValidationResult.true.wp_alloc
+            · itrivial
+            iintro %l ⟨Hid, Hok, Horigin, Hhostname⟩
+            wp_pures
+            wp_store
+            wp_pures
+            wp_store
+            wp_pures
+            wp_load
+            wp_pures
+            wp_store
+            wp_pures
+            have hCells := OriginValidationResult.true.toPermCells (GF := GF) permission (l := l)
+              (origin := some header) (hostname := some parsed.hostname)
+            simp only [optionVal] at hCells
+            imod hCells $$ Hid Hok Horigin Hhostname with Hobject
+            imodintro
+            iapply Hpost
+            ileft
+            iexists _, _
+            isplitr
+            · ipureintro
+              rfl
+            · iframe Harray Hobject
+              ipureintro
+              exact ensures_true_allowed urlBoundary header allowedOriginHostnames₀ parsed hParse' hEmpty hAllowlisted
+          · have hNotAllowlisted : ¬ Intent.originAllowlisted allowedOriginHostnames₀ parsed := by
+              rintro (hIn | hScheme)
+              · exact hMember hIn
+              · exact hSchemeDenied hScheme
+            simp only [hMember, _root_.decide_false, Bool.not_false]
+            wp_pures
+            (try wp_if_true)
+            wp_pures
+            wp_apply OriginValidationResult.false.wp_alloc
+            · itrivial
+            iintro %l ⟨Hid, Hok, Hcode, Hmessage, Horigin, Hhostname⟩
+            wp_pures
+            wp_store
+            wp_pures
+            wp_store
+            wp_pures
+            wp_load
+            wp_pures
+            wp_store
+            wp_pures
+            wp_store
+            wp_pures
+            wp_load
+            wp_pures
+            wp_store
+            wp_pures
+            have hCells := OriginValidationResult.false.toPermCells (GF := GF) permission (l := l)
+              (errorCode := [0x69, 0x6e, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x5f, 0x6f, 0x72, 0x69, 0x67, 0x69, 0x6e])
+              (message := [0x49, 0x6e, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x20, 0x4f, 0x72, 0x69, 0x67, 0x69, 0x6e, 0x3a, 0x20] ++ parsed.hostname)
+              (originHeader := some header) (hostname := some parsed.hostname)
+            simp only [optionVal] at hCells
+            imod hCells $$ Hid Hok Hcode [] Hmessage Horigin Hhostname with Hobject
+            · ipureintro
+              trivial
+            imodintro
+            iapply Hpost
+            ileft
+            iexists _, _
+            isplitr
+            · ipureintro
+              rfl
+            · iframe Harray Hobject
+              ipureintro
+              exact ensures_false_not_allowed urlBoundary header hNonEmpty allowedOriginHostnames₀ parsed
+                hParse' hEmpty hNotAllowlisted _ _ _
     · subst hThrown
       have hParseNone : urlBoundary.parse header = none := hThrownEnsures
       wp_pures

@@ -4,6 +4,7 @@ import InductiveLean.TypeScript.Reference.Defs
 import InductiveLean.TypeScript.Runtime.Defs
 import InductiveLean.TypeScript.Array.Defs
 import InductiveLean.TypeScript.FunctionThrow.Defs
+import InductiveLean.TypeScript.Effect.Defs
 import InductiveLean.TypeScript.Unknown.Defs
 import InductiveLean.TypeScript.Turn.Defs
 import InductiveLean.TypeScript.Throw.Defs

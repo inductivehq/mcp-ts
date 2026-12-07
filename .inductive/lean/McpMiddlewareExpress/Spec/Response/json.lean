@@ -1,23 +1,27 @@
 import McpMiddlewareExpress.Triple.Response.Triples.Defs
+import McpMiddlewareExpress.Spec.Effect
 
 namespace McpMiddlewareExpress.Response
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-@[simp] abbrev json.requires {σ : Type} {τ : Type} (_ : json.Pre σ τ) : Prop := True
+@[simp] abbrev json.requires {σ : Type} {τ : Type}
+    (_ : json.Pre _root_.McpMiddlewareExpress.Eff σ τ) : Prop := True
 
-@[simp] abbrev json.ensures {σ : Type} {τ : Type} (_ : json.Post σ τ) : Prop := True
+@[simp] abbrev json.ensures {σ : Type} {τ : Type}
+    (p : json.Post _root_.McpMiddlewareExpress.Eff σ τ) : Prop :=
+  p.eff = p.old.eff ++ [.json p.old.body]
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
 variable [Impls]
 local bi (IProp GF)
 
-/-- `Response.json` has no body in the program, so nothing proves this spec. Every theorem that
-reaches `Response.json` takes it as a hypothesis. -/
+/-- Trusted Express `Response.json` effect contract: appends `.json body` to the recorded effect
+trace. -/
 abbrev json.spec : Prop :=
   ∀ (σ : Type) (τ : Type) (ResBody : Val → σ → IProp GF) (T : Val → τ → IProp GF)
-    [∀ v m, Persistent (ResBody v m)] [∀ v m, Persistent (T v m)],
-    json.triple (GF := GF) σ τ ResBody T json.requires json.ensures
+    [∀ v m, Persistent (ResBody v m)] [∀ v m, Persistent (T v m)] effOwn,
+    json.triple (GF := GF) _root_.McpMiddlewareExpress.Eff σ τ ResBody T effOwn json.requires json.ensures
 
 end
 

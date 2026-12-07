@@ -33,7 +33,7 @@ theorem src.shared.inboundClassification.InboundHttpRequest.toPerm (p : Perm) (v
     src.shared.inboundClassification.InboundHttpRequest.own (GF := GF) .exclusive v m ⊢ |==> src.shared.inboundClassification.InboundHttpRequest.own p v m := by
   unfold src.shared.inboundClassification.InboundHttpRequest.own objId
   simp only [Perm.dfrac_exclusive]
-  iintro ⟨%l, %hv, H0, H1, H2, H3, H4, ⟨%w5, H5, #S5⟩⟩
+  iintro ⟨%l, %hv, H0, H1, H2, H3, H4, ⟨%w5, H5, #S5, %h5⟩⟩
   imod cell_toPerm p $$ H0 with H0
   imod cell_toPerm p $$ H1 with H1
   imod cell_toPerm p $$ H2 with H2
@@ -77,10 +77,11 @@ theorem src.shared.inboundClassification.InboundHttpRequest.toPermCells
     (l .ₗ "mcpNameHeader") ↦ some (optionVal il_val(undefined) (fun x => il_val(#(.str16 x))) mcpNameHeader) -∗
     (l .ₗ "body") ↦ some w₅ -∗
     unknownAt w₅ body -∗
+    ⌜body.noForeign = true⌝ -∗
     |==> src.shared.inboundClassification.InboundHttpRequest.own p il_val(#(.loc l)) ⟨httpMethod, protocolVersionHeader, mcpMethodHeader, mcpNameHeader, body⟩ := by
   unfold objId
   simp only [Perm.dfrac_exclusive]
-  iintro H0 H1 H2 H3 H4 H5 #S5
+  iintro H0 H1 H2 H3 H4 H5 #S5 %h5
   imod cell_toPerm p $$ H0 with H0
   imod cell_toPerm p $$ H1 with H1
   imod cell_toPerm p $$ H2 with H2

@@ -1,4 +1,5 @@
 import McpInboundClassification.TypeLemmas
+import McpInboundClassification.Proof.src.shared.envelope.isPlainObject
 import McpInboundClassification.Triple.src.shared.inboundClassification.Triples.Defs
 import McpInboundClassification.Spec.src.shared.inboundClassification.modernOnlyStrictRejection
 import McpInboundClassification.Spec.src.shared.inboundClassification.rejection
@@ -33,7 +34,7 @@ omit [Impls] in private theorem supportedObj_wp_alloc :
 theorem modernOnlyStrictRejection.wp_core :
     modernOnlyStrictRejection.spec (GF := GF) := by
   intro boundary hContract p route route₀ supportedVersions supportedVersions₀
-  have ⟨_, _, _, _, _, _, _, _, hProtoNew, hProtoSupp, _, _, _, hUnsuppNew, _, _⟩ := hContract
+  have ⟨_, _, _, _, _, _, _, _, hProtoNew, _, _, _, _, hUnsuppNew, _, _⟩ := hContract
   iintro %Φ ⟨Hroute, Harr, -⟩ Hpost
   iunfold InboundLegacyRoute.own at Hroute
   icases Hroute with ⟨HoutOwn, %hKindEq⟩
@@ -93,16 +94,35 @@ theorem modernOnlyStrictRejection.wp_core :
       | none =>
         simp only [optionVal]
         wp_pures; wp_if_true; wp_pures
-        wp_apply supportedObj_wp_alloc $$ [] with %o₁ ⟨Ho₁Id, Ho₁Sup⟩
-        · itrivial
-        wp_pures
         wp_apply (wp_arrayCopy (location := supportedVersions) (fraction := p.dfrac) (P := strElem) (ms := supportedVersions₀))
           $$ Harr with %newLoc ⟨Harr, HnewArr⟩
-        wp_pures; wp_store; wp_pures
-        wp_apply (hProtoSupp newLoc o₁ supportedVersions₀ (-32022)
-          [0x55, 0x6E, 0x73, 0x75, 0x70, 0x70, 0x6F, 0x72, 0x74, 0x65, 0x64, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E, 0x3A, 0x20, 0x74, 0x68, 0x65, 0x20, 0x72, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x20, 0x64, 0x69, 0x64, 0x20, 0x6E, 0x6F, 0x74, 0x20, 0x6E, 0x61, 0x6D, 0x65, 0x20, 0x61, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E])
-          $$ [Ho₁Id Ho₁Sup HnewArr] with %errVal ⟨%hErrCode, %hErrMsg, %hErrNN, %hErrNU, %entries, %hErrData, %hSupLook, %hReqLook⟩
-        · iframe
+        imod (arrayAt_toPerm .frozen) $$ HnewArr with HnewArr
+        isimp only [Perm.dfrac_frozen] at HnewArr
+        ihave #HnewUnk := src.shared.envelope.arrayAt_strElem_to_unknownAt $$ HnewArr
+        wp_pures
+        let entries : List (List UInt16 × Unknown) :=
+          [(utf16 "supported", .array (supportedVersions₀.map Unknown.string))]
+        wp_apply (wp_objectLit (GF := GF) (es := entries) (ws := [il_val(#(.loc newLoc))])
+          (by simp only [entries, List.map_cons, List.map_nil]; decide) ?_) $$ []
+        · rfl
+        · simp only [entries, List.map_cons, List.map_nil, unknownList]
+          isplitl []
+          · iexact HnewUnk
+          · itrivial
+        iintro %o₁ #Ho₁Unk
+        wp_pures
+        wp_apply (hProtoNew (-32022)
+          [0x55, 0x6E, 0x73, 0x75, 0x70, 0x70, 0x6F, 0x72, 0x74, 0x65, 0x64, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E, 0x3A, 0x20, 0x74, 0x68, 0x65, 0x20, 0x72, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x20, 0x64, 0x69, 0x64, 0x20, 0x6E, 0x6F, 0x74, 0x20, 0x6E, 0x61, 0x6D, 0x65, 0x20, 0x61, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E]
+          il_val(#(.loc o₁)) (.object entries))
+          $$ [] with %errVal ⟨-, %hErrCode, %hErrMsg, %hErrData, %hErrNN, %hErrNU⟩
+        · isplit
+          · iexact Ho₁Unk
+          · ipureintro; trivial
+        have hSupLook : entries.lookup (utf16 "supported") = some (.array (supportedVersions₀.map Unknown.string)) := by
+          simp [entries, List.lookup]
+        have hReqLook : entries.lookup (utf16 "requested") = none := by
+          simp [entries, List.lookup]
+          rw [show (utf16 "requested" == utf16 "supported") = false by decide]
         wp_pures
         have hRungValid : InboundValidationRung.valid [0x65, 0x72, 0x61, 0x2D, 0x63, 0x6C, 0x61, 0x73, 0x73, 0x69, 0x66, 0x69, 0x63, 0x61, 0x74, 0x69, 0x6F, 0x6E] := by
           unfold InboundValidationRung.valid; right; right; left; rfl
@@ -189,16 +209,35 @@ theorem modernOnlyStrictRejection.wp_core :
       | none =>
         simp only [optionVal]
         wp_pures; wp_if_true; wp_pures
-        wp_apply supportedObj_wp_alloc $$ [] with %o₁ ⟨Ho₁Id, Ho₁Sup⟩
-        · itrivial
-        wp_pures
         wp_apply (wp_arrayCopy (location := supportedVersions) (fraction := p.dfrac) (P := strElem) (ms := supportedVersions₀))
           $$ Harr with %newLoc ⟨Harr, HnewArr⟩
-        wp_pures; wp_store; wp_pures
-        wp_apply (hProtoSupp newLoc o₁ supportedVersions₀ (-32022)
-          [0x55, 0x6E, 0x73, 0x75, 0x70, 0x70, 0x6F, 0x72, 0x74, 0x65, 0x64, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E, 0x3A, 0x20, 0x74, 0x68, 0x65, 0x20, 0x72, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x20, 0x64, 0x69, 0x64, 0x20, 0x6E, 0x6F, 0x74, 0x20, 0x6E, 0x61, 0x6D, 0x65, 0x20, 0x61, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E])
-          $$ [Ho₁Id Ho₁Sup HnewArr] with %errVal ⟨%hErrCode, %hErrMsg, %hErrNN, %hErrNU, %entries, %hErrData, %hSupLook, %hReqLook⟩
-        · iframe
+        imod (arrayAt_toPerm .frozen) $$ HnewArr with HnewArr
+        isimp only [Perm.dfrac_frozen] at HnewArr
+        ihave #HnewUnk := src.shared.envelope.arrayAt_strElem_to_unknownAt $$ HnewArr
+        wp_pures
+        let entries : List (List UInt16 × Unknown) :=
+          [(utf16 "supported", .array (supportedVersions₀.map Unknown.string))]
+        wp_apply (wp_objectLit (GF := GF) (es := entries) (ws := [il_val(#(.loc newLoc))])
+          (by simp only [entries, List.map_cons, List.map_nil]; decide) ?_) $$ []
+        · rfl
+        · simp only [entries, List.map_cons, List.map_nil, unknownList]
+          isplitl []
+          · iexact HnewUnk
+          · itrivial
+        iintro %o₁ #Ho₁Unk
+        wp_pures
+        wp_apply (hProtoNew (-32022)
+          [0x55, 0x6E, 0x73, 0x75, 0x70, 0x70, 0x6F, 0x72, 0x74, 0x65, 0x64, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E, 0x3A, 0x20, 0x74, 0x68, 0x65, 0x20, 0x72, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x20, 0x64, 0x69, 0x64, 0x20, 0x6E, 0x6F, 0x74, 0x20, 0x6E, 0x61, 0x6D, 0x65, 0x20, 0x61, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x6F, 0x63, 0x6F, 0x6C, 0x20, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E]
+          il_val(#(.loc o₁)) (.object entries))
+          $$ [] with %errVal ⟨-, %hErrCode, %hErrMsg, %hErrData, %hErrNN, %hErrNU⟩
+        · isplit
+          · iexact Ho₁Unk
+          · ipureintro; trivial
+        have hSupLook : entries.lookup (utf16 "supported") = some (.array (supportedVersions₀.map Unknown.string)) := by
+          simp [entries, List.lookup]
+        have hReqLook : entries.lookup (utf16 "requested") = none := by
+          simp [entries, List.lookup]
+          rw [show (utf16 "requested" == utf16 "supported") = false by decide]
         wp_pures
         have hRungValid : InboundValidationRung.valid [0x65, 0x72, 0x61, 0x2D, 0x63, 0x6C, 0x61, 0x73, 0x73, 0x69, 0x66, 0x69, 0x63, 0x61, 0x74, 0x69, 0x6F, 0x6E] := by
           unfold InboundValidationRung.valid; right; right; left; rfl

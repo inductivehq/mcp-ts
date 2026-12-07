@@ -2,3 +2,6 @@ import McpMiddlewareHono.Types
 import McpMiddlewareHono.TypeLemmas
 import McpMiddlewareHono.Code
 import McpMiddlewareHono.Link
+import McpMiddlewareHono.Proof.Guarantees.HonoHostNonBypass
+import McpMiddlewareHono.Proof.Guarantees.HonoOriginNonBypass
+import McpMiddlewareHono.Specgen

@@ -2,3 +2,6 @@ import McpMiddlewareNode.Types
 import McpMiddlewareNode.TypeLemmas
 import McpMiddlewareNode.Code
 import McpMiddlewareNode.Link
+import McpMiddlewareNode.Proof.Guarantees.NodeHostNonBypass
+import McpMiddlewareNode.Proof.Guarantees.NodeOriginNonBypass
+import McpMiddlewareNode.Specgen

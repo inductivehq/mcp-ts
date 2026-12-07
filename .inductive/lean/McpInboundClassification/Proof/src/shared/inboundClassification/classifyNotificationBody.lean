@@ -522,8 +522,9 @@ theorem classifyNotificationBody.wp_core
               wp_pures; wp_store; wp_store; wp_store; wp_store; (try wp_pures)
               have hShape : ∃ entries, Unknown.object bodyEntries = .object entries ∧
                   (∃ val, entries.lookup [0x6D, 0x65, 0x74, 0x68, 0x6F, 0x64] = some val ∧ ∃ s, val = .string s) ∧
-                  (∃ val, entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63] = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) :=
-                ⟨bodyEntries, rfl, ⟨_, hMethLook, methStr, rfl⟩, hJsonRpc⟩
+                  (∃ val, entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63] = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) ∧
+                  (Unknown.object bodyEntries).noForeign = true :=
+                ⟨bodyEntries, rfl, ⟨_, hMethLook, methStr, rfl⟩, hJsonRpc.1, hJsonRpc.2⟩
               have hNotifOwnEntail :
                   unknownAt (GF := GF) il_val(#(.loc bodyLoc)) (.object bodyEntries) ⊢
                     src.types.types.JSONRPCNotification.own (GF := GF) il_val(#(.loc bodyLoc)) (.object bodyEntries) := by
@@ -688,8 +689,9 @@ theorem classifyNotificationBody.wp_core
           wp_store; wp_pures
           have hShape : ∃ entries, Unknown.object bodyEntries = .object entries ∧
               (∃ val, entries.lookup [0x6D, 0x65, 0x74, 0x68, 0x6F, 0x64] = some val ∧ ∃ s, val = .string s) ∧
-              (∃ val, entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63] = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) :=
-            ⟨bodyEntries, rfl, ⟨_, hMethLook, methStr, rfl⟩, hJsonRpc⟩
+              (∃ val, entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63] = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) ∧
+              (Unknown.object bodyEntries).noForeign = true :=
+            ⟨bodyEntries, rfl, ⟨_, hMethLook, methStr, rfl⟩, hJsonRpc.1, hJsonRpc.2⟩
           have hNotifOwnEntail :
               unknownAt (GF := GF) il_val(#(.loc bodyLoc)) (.object bodyEntries) ⊢
                 src.types.types.JSONRPCNotification.own (GF := GF) il_val(#(.loc bodyLoc)) (.object bodyEntries) := by

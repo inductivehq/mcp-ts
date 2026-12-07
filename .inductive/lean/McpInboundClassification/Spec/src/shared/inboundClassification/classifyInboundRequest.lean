@@ -5,8 +5,7 @@ import McpInboundClassification.Spec.Intent.Predicates
 namespace McpInboundClassification.src.shared.inboundClassification
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-@[simp] abbrev classifyInboundRequest.requires (preState : classifyInboundRequest.Pre) : Prop :=
-  McpInboundClassification.Intent.UnknownNoForeign preState.request.body
+@[simp] abbrev classifyInboundRequest.requires (_ : classifyInboundRequest.Pre) : Prop := True
 
 @[simp] abbrev classifyInboundRequest.ensures
     (boundary : McpInboundClassification.Intent.InboundBoundary)

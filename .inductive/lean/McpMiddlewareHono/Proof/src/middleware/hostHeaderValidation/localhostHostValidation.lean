@@ -17,14 +17,16 @@ theorem localhostHostValidation.wp_proof
     (wp_hostHeaderValidation : hostHeaderValidation.spec (GF := GF))
     (h_localhostAllowedHostnames : server.server.middleware.hostHeaderValidation.localhostAllowedHostnames.spec (GF := GF)) :
     localhostHostValidation.spec (GF := GF) := by
-  intro I γ turn
+  intro urlBoundary honoBoundary effOwn hUrlContract hHonoContract I γ turn
   iintro %post ⟨#Hlock, Hlocked, HI, -⟩ Hpost
   wp_rec
   wp_pures
-  wp_apply (h_localhostAllowedHostnames .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, -⟩
+  wp_apply (h_localhostAllowedHostnames .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, %hLocalEns⟩
   · ipureintro; trivial
+  dsimp only [server.server.middleware.hostHeaderValidation.localhostAllowedHostnames.ensures] at hLocalEns
   wp_pures
-  wp_apply (wp_hostHeaderValidation I γ turn arrLoc arrModel) $$ [Hlocked HI Harr] with %ret1 %retM1 ⟨Hlocked, HI, _, Hfn, -⟩
+  wp_apply (wp_hostHeaderValidation urlBoundary honoBoundary effOwn hUrlContract hHonoContract I γ turn arrLoc arrModel) $$ [Hlocked HI Harr]
+    with %ret1 %retM1 ⟨Hlocked, HI, _, Hfn, %hHostEns⟩
   · iframe Hlock Hlocked HI
     isplitl [Harr]
     · iexact Harr
@@ -32,6 +34,10 @@ theorem localhostHostValidation.wp_proof
   wp_pures
   iapply Hpost
   iframe Hlocked HI Hfn
+  ipureintro
+  intro s₀ c nextRel s₁ outcome hRet
+  rw [← hLocalEns]
+  exact hHostEns s₀ c nextRel s₁ outcome hRet
 
 end
 

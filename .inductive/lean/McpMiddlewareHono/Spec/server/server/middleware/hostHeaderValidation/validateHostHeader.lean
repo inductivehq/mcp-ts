@@ -1,3 +1,5 @@
+import McpMiddlewareHono.Spec.Intent.Boundaries
+import McpMiddlewareHono.Spec.Intent.Predicates
 import McpMiddlewareHono.Triple.server.server.middleware.hostHeaderValidation.Triples.Defs
 
 namespace McpMiddlewareHono.server.server.middleware.hostHeaderValidation
@@ -7,10 +9,12 @@ set_option linter.iris.dupNamespace false in
 @[simp] abbrev validateHostHeader.requires (_ : validateHostHeader.Pre) : Prop := True
 
 set_option linter.iris.dupNamespace false in
-@[simp] abbrev validateHostHeader.ensures (_ : validateHostHeader.Post) : Prop := True
+@[simp] abbrev validateHostHeader.ensures (urlBoundary : InductiveLean.Web.UrlBoundary) (s : validateHostHeader.Post) : Prop :=
+  Intent.hostHeaderMissingRejected s.old.hostHeader s.ret ∧
+  Intent.hostHeaderAllowlistEnforced urlBoundary s.old.hostHeader s.old.allowedHostnames s.ret
 
 set_option linter.iris.dupNamespace false in
-@[simp] abbrev validateHostHeader.throws (_ : validateHostHeader.Thrown) : Prop := True
+@[simp] abbrev validateHostHeader.throws (_ : validateHostHeader.Thrown) : Prop := False
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -19,7 +23,9 @@ local bi (IProp GF)
 
 set_option linter.iris.dupNamespace false in
 abbrev validateHostHeader.spec : Prop :=
-  ∀ p, validateHostHeader.triple (GF := GF) p validateHostHeader.requires validateHostHeader.ensures validateHostHeader.throws
+  ∀ urlBoundary, Intent.UrlContract (GF := GF) urlBoundary →
+    ∀ p, validateHostHeader.triple (GF := GF) p validateHostHeader.requires
+      (validateHostHeader.ensures urlBoundary) validateHostHeader.throws
 
 end
 

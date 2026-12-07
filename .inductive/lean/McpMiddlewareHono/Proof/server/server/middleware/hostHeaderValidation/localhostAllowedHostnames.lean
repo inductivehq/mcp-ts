@@ -25,6 +25,8 @@ theorem localhostAllowedHostnames.wp_proof :
   imodintro
   iapply Hpost
   iframe Harray
+  ipureintro
+  rfl
 
 end
 

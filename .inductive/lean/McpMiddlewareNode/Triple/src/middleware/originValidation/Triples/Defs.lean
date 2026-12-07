@@ -2,21 +2,23 @@
 import McpMiddlewareNode.Code.src.middleware.originValidation
 import McpMiddlewareNode.Types
 import InductiveLean.TypeScript.FunctionThrow.Defs
+import InductiveLean.TypeScript.Effect.Defs
 
 namespace McpMiddlewareNode.src.middleware.originValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
 set_option linter.iris.dupNamespace false in
+set_option linter.unusedVariables false in
 /-- The arguments of `originValidation` before a call. An object argument is its model. -/
-structure originValidation.Pre where
+structure originValidation.Pre (Eff : Type) where
   allowedOriginHostnames : List (List UInt16)
 
 set_option linter.iris.dupNamespace false in
 /-- The state after a call of `originValidation`. `old` is the state before the call, each object
 argument that `originValidation` writes has its model after the call, and `ret` is the result. -/
-structure originValidation.Post where
-  old : originValidation.Pre
-  ret : Val → Val → Sum Bool Val → Prop
+structure originValidation.Post (Eff : Type) where
+  old : originValidation.Pre Eff
+  ret : Eff → Val → Val → Eff → Sum Bool Val → Prop
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -28,14 +30,14 @@ set_option linter.iris.dupNamespace false in
 (packages/middleware/node/src/middleware/originValidation.ts:27). It only reads
 `allowedOriginHostnames`, so the caller gives it with permission `p`, and its model stays the same.
 The result is a function value. -/
-abbrev originValidation.triple (p : Perm)
-    («requires» : originValidation.Pre → Prop) («ensures» : originValidation.Post → Prop) : Prop :=
+abbrev originValidation.triple (Eff : Type) (effOwn : Eff → IProp GF) (p : Perm)
+    («requires» : originValidation.Pre Eff → Prop) («ensures» : originValidation.Post Eff → Prop) : Prop :=
   ∀ (allowedOriginHostnames : Loc) (allowedOriginHostnames₀ : List (List UInt16)),
     {{ arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗
        ⌜«requires» ⟨allowedOriginHostnames₀⟩⌝ }}
       il(&originValidation #(.loc allowedOriginHostnames))
-    {{ (ret₁ : Val) (retM₁ : Val → Val → Sum Bool Val → Prop), RET ret₁;
-       arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗ fnAtT2 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
+    {{ (ret₁ : Val) (retM₁ : Eff → Val → Val → Eff → Sum Bool Val → Prop), RET ret₁;
+       arrayAt (GF := GF) allowedOriginHostnames p.dfrac strElem allowedOriginHostnames₀ ∗ fnAtET2 (GF := GF) effOwn (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
        ⌜«ensures» ⟨⟨allowedOriginHostnames₀⟩, retM₁⟩⌝ }}
 
 end
@@ -45,15 +47,16 @@ end McpMiddlewareNode.src.middleware.originValidation
 namespace McpMiddlewareNode.src.middleware.originValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
+set_option linter.unusedVariables false in
 /-- The arguments of `localhostOriginValidation` before a call. An object argument is its model. -/
-structure localhostOriginValidation.Pre where
+structure localhostOriginValidation.Pre (Eff : Type) where
 
 /-- The state after a call of `localhostOriginValidation`. `old` is the state before the call, each
 object argument that `localhostOriginValidation` writes has its model after the call, and `ret` is
 the result. -/
-structure localhostOriginValidation.Post where
-  old : localhostOriginValidation.Pre
-  ret : Val → Val → Sum Bool Val → Prop
+structure localhostOriginValidation.Post (Eff : Type) where
+  old : localhostOriginValidation.Pre Eff
+  ret : Eff → Val → Val → Eff → Sum Bool Val → Prop
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -62,12 +65,12 @@ local bi (IProp GF)
 
 /-- The Hoare triple of `localhostOriginValidation`
 (packages/middleware/node/src/middleware/originValidation.ts:52). The result is a function value. -/
-abbrev localhostOriginValidation.triple
-    («requires» : localhostOriginValidation.Pre → Prop) («ensures» : localhostOriginValidation.Post → Prop) : Prop :=
+abbrev localhostOriginValidation.triple (Eff : Type) (effOwn : Eff → IProp GF)
+    («requires» : localhostOriginValidation.Pre Eff → Prop) («ensures» : localhostOriginValidation.Post Eff → Prop) : Prop :=
   {{ ⌜«requires» ⟨⟩⌝ }}
     il(&localhostOriginValidation #())
-  {{ (ret₁ : Val) (retM₁ : Val → Val → Sum Bool Val → Prop), RET ret₁;
-     fnAtT2 (GF := GF) (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
+  {{ (ret₁ : Val) (retM₁ : Eff → Val → Val → Eff → Sum Bool Val → Prop), RET ret₁;
+     fnAtET2 (GF := GF) effOwn (valueElem fun m => m) (valueElem fun m => m) (valueElem fun m => il_val(#(.bool m))) ret₁ retM₁ ∗
      ⌜«ensures» ⟨⟨⟩, retM₁⟩⌝ }}
 
 end

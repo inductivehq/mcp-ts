@@ -2,22 +2,25 @@
 import McpMiddlewareNode.Code.Writable
 import McpMiddlewareNode.Types
 import InductiveLean.TypeScript.FunctionThrow.Defs
+import InductiveLean.TypeScript.Effect.Defs
 import InductiveLean.TypeScript.Unknown.Defs
 
 namespace McpMiddlewareNode.Writable
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
 /-- The arguments of `Writable.end` before a call. An object argument is its model. -/
-structure end_2.Pre where
+structure end_2.Pre (Eff : Type) where
   self : Val
   chunk : Unknown
-  cb : Option (Sum Unit Val → Prop)
+  cb : Option (Eff → Eff → Sum Unit Val → Prop)
+  eff : Eff
 
 /-- The state after a call of `Writable.end`. `old` is the state before the call, each object
 argument that `Writable.end` writes has its model after the call, and `ret` is the result. -/
-structure end_2.Post where
-  old : end_2.Pre
+structure end_2.Post (Eff : Type) where
+  old : end_2.Pre Eff
   ret : Val
+  eff : Eff
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -29,15 +32,15 @@ local bi (IProp GF)
 `unknown`, so `unknownAt` describes it before and after the call. `cb` is a function value, whose
 `fnAt` fact the caller keeps. `end_2.tripleAt` takes the function value `f` in place of the constant
 `end_2`, so a proof can show that a stand-in implementation of `Writable.end` meets the spec. -/
-abbrev end_2.tripleAt (f : Val)
-    («requires» : end_2.Pre → Prop) («ensures» : end_2.Post → Prop) : Prop :=
-  ∀ (self : Val) (chunk : Val) (chunk₀ : Unknown) (cb : Val) (cb₀ : Option (Sum Unit Val → Prop)),
-    {{ unknownAt (GF := GF) chunk chunk₀ ∗ nullable il_val(undefined) (fnAtT0 (GF := GF) voidElem) cb cb₀ ∗
-       ⌜«requires» ⟨self, chunk₀, cb₀⟩⌝ }}
+abbrev end_2.tripleAt (f : Val) (Eff : Type) (effOwn : Eff → IProp GF)
+    («requires» : end_2.Pre Eff → Prop) («ensures» : end_2.Post Eff → Prop) : Prop :=
+  ∀ (self : Val) (chunk : Val) (chunk₀ : Unknown) (cb : Val) (cb₀ : Option (Eff → Eff → Sum Unit Val → Prop)) (eff₀ : Eff),
+    {{ unknownAt (GF := GF) chunk chunk₀ ∗ nullable il_val(undefined) (fnAtET0 (GF := GF) effOwn voidElem) cb cb₀ ∗ effOwn eff₀ ∗
+       ⌜«requires» ⟨self, chunk₀, cb₀, eff₀⟩⌝ }}
       il(&f &self &chunk &cb)
-    {{ (ret₁ : Val), RET ret₁;
-       unknownAt (GF := GF) chunk chunk₀ ∗
-       ⌜«ensures» ⟨⟨self, chunk₀, cb₀⟩, ret₁⟩⌝ }}
+    {{ (ret₁ : Val) (eff₁ : Eff), RET ret₁;
+       unknownAt (GF := GF) chunk chunk₀ ∗ effOwn eff₁ ∗
+       ⌜«ensures» ⟨⟨self, chunk₀, cb₀, eff₀⟩, ret₁, eff₁⟩⌝ }}
 
 /-- The Hoare triple of `Writable.end`
 (node_modules/.pnpm/@types+node@24.12.0/node_modules/@types/node/stream.d.ts:901): `end_2.tripleAt`

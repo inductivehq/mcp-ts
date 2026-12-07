@@ -2,6 +2,7 @@
 import McpMiddlewareHono.Code.src.middleware.hostHeaderValidation
 import McpMiddlewareHono.Types
 import InductiveLean.TypeScript.FunctionThrow.Defs
+import InductiveLean.TypeScript.Effect.Defs
 import InductiveLean.TypeScript.Turn.Defs
 import InductiveLean.TypeScript.Shared.Defs
 
@@ -9,17 +10,18 @@ namespace McpMiddlewareHono.src.middleware.hostHeaderValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
 set_option linter.iris.dupNamespace false in
+set_option linter.unusedVariables false in
 /-- The arguments of `hostHeaderValidation` before a call. An object argument is its model. -/
-structure hostHeaderValidation.Pre where
+structure hostHeaderValidation.Pre (Eff : Type) where
   allowedHostnames : List (List UInt16)
 
 set_option linter.iris.dupNamespace false in
 /-- The state after a call of `hostHeaderValidation`. `old` is the state before the call, each
 object argument that `hostHeaderValidation` writes has its model after the call, and `ret` is the
 result. -/
-structure hostHeaderValidation.Post where
-  old : hostHeaderValidation.Pre
-  ret : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop
+structure hostHeaderValidation.Post (Eff : Type) where
+  old : hostHeaderValidation.Pre Eff
+  ret : Eff → Val → (Eff → Eff → Sum (Unit → Prop) Val → Prop) → Eff → Sum (Option Val → Prop) Val → Prop
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -33,16 +35,16 @@ set_option linter.iris.dupNamespace false in
 result is a function value. It starts or awaits tasks, so it takes the turn lock `turn`, named `γ`,
 which guards the state `I` that tasks share. The caller holds the turn and `I` before and after the
 call. -/
-abbrev hostHeaderValidation.triple (I : IProp GF) (p : Perm)
-    («requires» : hostHeaderValidation.Pre → Prop) («ensures» : hostHeaderValidation.Post → Prop) : Prop :=
+abbrev hostHeaderValidation.triple (Eff : Type) (effOwn : Eff → IProp GF) (I : IProp GF) (p : Perm)
+    («requires» : hostHeaderValidation.Pre Eff → Prop) («ensures» : hostHeaderValidation.Post Eff → Prop) : Prop :=
   ∀ (γ : TurnName) (turn : Val) (allowedHostnames : Loc) (allowedHostnames₀ : List (List UInt16)),
     {{ isLock γ turn I ∗ locked γ ∗ I ∗
        arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗
        ⌜«requires» ⟨allowedHostnames₀⟩⌝ }}
       il(&hostHeaderValidation &turn #(.loc allowedHostnames))
-    {{ (ret₁ : Val) (retM₁ : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop), RET ret₁;
+    {{ (ret₁ : Val) (retM₁ : Eff → Val → (Eff → Eff → Sum (Unit → Prop) Val → Prop) → Eff → Sum (Option Val → Prop) Val → Prop), RET ret₁;
        locked γ ∗ I ∗
-       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ fnAtWT2 (GF := GF) iprop(locked γ ∗ I) (valueElem fun m => m) (fnAtWT0 iprop(locked γ ∗ I) (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
+       arrayAt (GF := GF) allowedHostnames p.dfrac strElem allowedHostnames₀ ∗ fnAtWET2 (GF := GF) iprop(locked γ ∗ I) effOwn (valueElem fun m => m) (fnAtWET0 iprop(locked γ ∗ I) effOwn (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
        ⌜«ensures» ⟨⟨allowedHostnames₀⟩, retM₁⟩⌝ }}
 
 end
@@ -52,15 +54,16 @@ end McpMiddlewareHono.src.middleware.hostHeaderValidation
 namespace McpMiddlewareHono.src.middleware.hostHeaderValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
+set_option linter.unusedVariables false in
 /-- The arguments of `localhostHostValidation` before a call. An object argument is its model. -/
-structure localhostHostValidation.Pre where
+structure localhostHostValidation.Pre (Eff : Type) where
 
 /-- The state after a call of `localhostHostValidation`. `old` is the state before the call, each
 object argument that `localhostHostValidation` writes has its model after the call, and `ret` is the
 result. -/
-structure localhostHostValidation.Post where
-  old : localhostHostValidation.Pre
-  ret : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop
+structure localhostHostValidation.Post (Eff : Type) where
+  old : localhostHostValidation.Pre Eff
+  ret : Eff → Val → (Eff → Eff → Sum (Unit → Prop) Val → Prop) → Eff → Sum (Option Val → Prop) Val → Prop
 
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
@@ -71,15 +74,15 @@ local bi (IProp GF)
 (packages/middleware/hono/src/middleware/hostHeaderValidation.ts:31). The result is a function
 value. It starts or awaits tasks, so it takes the turn lock `turn`, named `γ`, which guards the
 state `I` that tasks share. The caller holds the turn and `I` before and after the call. -/
-abbrev localhostHostValidation.triple (I : IProp GF)
-    («requires» : localhostHostValidation.Pre → Prop) («ensures» : localhostHostValidation.Post → Prop) : Prop :=
+abbrev localhostHostValidation.triple (Eff : Type) (effOwn : Eff → IProp GF) (I : IProp GF)
+    («requires» : localhostHostValidation.Pre Eff → Prop) («ensures» : localhostHostValidation.Post Eff → Prop) : Prop :=
   ∀ (γ : TurnName) (turn : Val),
     {{ isLock γ turn I ∗ locked γ ∗ I ∗
        ⌜«requires» ⟨⟩⌝ }}
       il(&localhostHostValidation &turn)
-    {{ (ret₁ : Val) (retM₁ : Val → (Sum (Unit → Prop) Val → Prop) → Sum (Option Val → Prop) Val → Prop), RET ret₁;
+    {{ (ret₁ : Val) (retM₁ : Eff → Val → (Eff → Eff → Sum (Unit → Prop) Val → Prop) → Eff → Sum (Option Val → Prop) Val → Prop), RET ret₁;
        locked γ ∗ I ∗
-       fnAtWT2 (GF := GF) iprop(locked γ ∗ I) (valueElem fun m => m) (fnAtWT0 iprop(locked γ ∗ I) (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
+       fnAtWET2 (GF := GF) iprop(locked γ ∗ I) effOwn (valueElem fun m => m) (fnAtWET0 iprop(locked γ ∗ I) effOwn (fun r m => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝)))) (fun r m => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => (optionVal il_val(undefined) (fun x => x) m)) ρ α ∗ ⌜m α⌝))) ret₁ retM₁ ∗
        ⌜«ensures» ⟨⟨⟩, retM₁⟩⌝ }}
 
 end

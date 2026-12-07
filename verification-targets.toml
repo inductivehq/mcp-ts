@@ -22,6 +22,10 @@ roots = [
 tsconfig = "packages/middleware/node/tsconfig.json"
 out = ".inductive/lean/McpMiddlewareNode"
 module = "McpMiddlewareNode"
+effects = [
+  "ServerResponse.writeHead_2",
+  "Writable.end_2",
+]
 umbrella = false
 
 # Express Host and Origin middleware adapters.
@@ -33,6 +37,11 @@ roots = [
 tsconfig = "packages/middleware/express/tsconfig.json"
 out = ".inductive/lean/McpMiddlewareExpress"
 module = "McpMiddlewareExpress"
+effects = [
+  "Response.status",
+  "Response.json",
+  "NextFunction.call_1",
+]
 umbrella = false
 
 # Hono Host and Origin middleware adapters.
@@ -44,6 +53,9 @@ roots = [
 tsconfig = "packages/middleware/hono/tsconfig.json"
 out = ".inductive/lean/McpMiddlewareHono"
 module = "McpMiddlewareHono"
+effects = [
+  "Context.json_1",
+]
 umbrella = false
 
 # Server subscriptions/listen filter narrowing and event-to-notification mapping.
@@ -68,6 +80,11 @@ roots = [
 tsconfig = "packages/core-internal/tsconfig.json"
 out = ".inductive/lean/McpInboundClassification"
 module = "McpInboundClassification"
+noForeign = [
+  "src.shared.inboundClassification.InboundHttpRequest.body",
+  "src.types.types.JSONRPCRequest",
+  "src.types.types.JSONRPCNotification",
+]
 external = [
   "src.types.guards.isJSONRPCRequest",
   "src.types.guards.isJSONRPCNotification",

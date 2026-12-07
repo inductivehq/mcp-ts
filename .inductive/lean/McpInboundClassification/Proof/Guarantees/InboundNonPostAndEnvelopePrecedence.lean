@@ -30,11 +30,11 @@ theorem «a non-POST request is legacy and an initialize request is legacy only 
       core.constants.PROTOCOL_VERSION_META_KEY.wp
       src.shared.inboundClassification.classificationForClaim.wp)
     boundary hContract permission request request₀
-  iintro %post ⟨Hreq, %hReq⟩ Hpost
+  iintro %post ⟨Hreq, -⟩ Hpost
   wp_apply hTriple $$ [Hreq] with %res Hres
   · isplitl [Hreq]
     · iexact Hreq
-    · ipureintro; exact hReq
+    · ipureintro; trivial
   iapply Hpost
   icases Hres with (⟨%req1, %ret1, %retM1, %hRes, Hreq1, Hout1, %hEns⟩ |
     ⟨%req1, %thrown, %hRes, Hreq1, %hThrows⟩)

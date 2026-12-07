@@ -4,6 +4,7 @@ import InductiveLean.TypeScript.Reference.Defs
 import InductiveLean.TypeScript.Runtime.Defs
 import InductiveLean.TypeScript.Array.Defs
 import InductiveLean.TypeScript.FunctionThrow.Defs
+import InductiveLean.TypeScript.Effect.Defs
 import InductiveLean.TypeScript.Unknown.Defs
 import McpMiddlewareNode.Types.server.server.middleware.hostHeaderValidation
 import McpMiddlewareNode.Types.server.server.middleware.originValidation

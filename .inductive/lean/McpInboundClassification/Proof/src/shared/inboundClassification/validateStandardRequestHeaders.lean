@@ -50,7 +50,7 @@ theorem validateStandardRequestHeaders.wp_core
     validateStandardRequestHeaders.spec (GF := GF) := by
   intro boundary hContract permission request request₀ route route₀
   have ⟨_, _, _, _, _, _, _, hDecodeParam, _, _, _, _, _, _, _, _⟩ := hContract
-  iintro %post ⟨Hreq, Hroute, %hReq⟩ Hpost
+  iintro %post ⟨Hreq, Hroute, -⟩ Hpost
   iunfold InboundModernRoute.own at Hroute
   icases Hroute with ⟨Hout, %hModRoute⟩
   cases route₀ with
@@ -83,6 +83,8 @@ theorem validateStandardRequestHeaders.wp_core
     icases HmsgOwn with ⟨#HmsgUnk, %hMsgShape⟩
     rcases hMsgShape with ⟨entries, hMsgEq, ⟨methVal, hMethLook, methStr, rfl⟩, hJsonRpc, hId⟩
     subst hMsgEq
+    have hReq : McpInboundClassification.Intent.UnknownNoForeign (Unknown.object entries) :=
+      src.shared.envelope.UnknownNoForeign.of_noForeign hId.2
     ihave #HmsgCopy := HmsgUnk
     iunfold unknownAt at HmsgCopy
     icases HmsgCopy with ⟨%msgLoc, %msgVals, ⟨%rfl, %hMsgKeys⟩, -, -⟩

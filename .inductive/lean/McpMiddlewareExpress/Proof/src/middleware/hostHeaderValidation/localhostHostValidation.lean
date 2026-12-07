@@ -17,13 +17,15 @@ theorem localhostHostValidation.wp_proof
     (wp_hostHeaderValidation : hostHeaderValidation.spec (GF := GF))
     (h_localhostAllowedHostnames : server.server.middleware.hostHeaderValidation.localhostAllowedHostnames.spec (GF := GF)) :
     localhostHostValidation.spec (GF := GF) := by
+  intro urlBoundary expressBoundary effOwn hUrlContract hExpressContract
   iintro %post - Hpost
   wp_rec
   wp_pures
-  wp_apply (h_localhostAllowedHostnames .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, -⟩
+  wp_apply (h_localhostAllowedHostnames .frozen) $$ [] with %arrLoc %arrModel ⟨Harr, %hLocalEns⟩
   · ipureintro; trivial
+  dsimp only [server.server.middleware.hostHeaderValidation.localhostAllowedHostnames.ensures] at hLocalEns
   wp_pures
-  wp_apply (wp_hostHeaderValidation arrLoc arrModel) $$ [Harr] with %ret1 %retM1 ⟨_, Hfn, -⟩
+  wp_apply (wp_hostHeaderValidation urlBoundary expressBoundary effOwn hUrlContract hExpressContract arrLoc arrModel) $$ [Harr] with %ret1 %retM1 ⟨_, Hfn, %hHostEns⟩
   · isplitl [Harr]
     · iexact Harr
     · ipureintro; trivial
@@ -31,7 +33,10 @@ theorem localhostHostValidation.wp_proof
   iapply Hpost
   isplitl [Hfn]
   · iexact Hfn
-  · ipureintro; trivial
+  · ipureintro
+    intro s₀ req res next s₁ outcome hRet
+    rw [← hLocalEns]
+    exact hHostEns s₀ req res next s₁ outcome hRet
 
 end
 

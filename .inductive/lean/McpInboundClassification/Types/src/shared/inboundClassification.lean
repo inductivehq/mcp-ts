@@ -100,7 +100,7 @@ def src.shared.inboundClassification.InboundHttpRequest.own (p : Perm) (v : Val)
     (l .ₗ "protocolVersionHeader") ↦{p.dfrac} some (optionVal il_val(undefined) (fun x => il_val(#(.str16 x))) m.protocolVersionHeader) ∗
     (l .ₗ "mcpMethodHeader") ↦{p.dfrac} some (optionVal il_val(undefined) (fun x => il_val(#(.str16 x))) m.mcpMethodHeader) ∗
     (l .ₗ "mcpNameHeader") ↦{p.dfrac} some (optionVal il_val(undefined) (fun x => il_val(#(.str16 x))) m.mcpNameHeader) ∗
-    (∃ w, (l .ₗ "body") ↦{p.dfrac} some w ∗ unknownAt w m.body))
+    (∃ w, (l .ₗ "body") ↦{p.dfrac} some w ∗ unknownAt w m.body ∗ ⌜m.body.noForeign = true⌝))
 
 /-- An object of type `InboundClassificationOutcome` at `v`, with model `m`, whose constructor is
 named after the object's `kind`. It holds the identity cell and the field cells with permission `p`.

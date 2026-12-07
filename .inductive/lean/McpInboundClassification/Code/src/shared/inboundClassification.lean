@@ -858,11 +858,7 @@ def src.shared.inboundClassification.classifyRequestBody : Val := il_val%
                               match r₉₇ with
                               | injl(t₉₇) => let t₉₈ := utf16(", ");
                                 let r₁₀₂ := (let t₁₀₁ := (let t₉₉ := t₉₅ ++ (utf16("the required per-request envelope key(s): ") ++ &arrayJoin t₉₇ t₉₈);
-                                  let t₁₀₀ := (let o₄ := allocObj["envelope"];
-                                   (o₄ .ₗ utf16("envelope")) ← (let o₅ := allocObj["missing"];
-                                    (o₅ .ₗ utf16("missing")) ← missing;
-                                    o₅);
-                                   o₄);
+                                  let t₁₀₀ := ref((#(), list((utf16("envelope"), ref((#(), list((utf16("missing"), &arrayCopy missing))))))));
                                   &src.types.errors.ProtocolError.new #(.int (-32602)) t₉₉ t₁₀₀);
                                  &src.shared.inboundClassification.rejection utf16("envelope") utf16("modern-header-without-claim") #(.int 400) t₁₀₁ #(.bool true));
                                 match r₁₀₂ with
@@ -878,16 +874,16 @@ def src.shared.inboundClassification.classifyRequestBody : Val := il_val%
                 | injr(e) => return: injr(e))
              else
                do: #()) ;;;
-            return: injl(let o₆ := allocObj["kind", "reason", "requestedVersion"];
-            (o₆ .ₗ utf16("requestedVersion")) ← undefined;
-            (o₆ .ₗ utf16("kind")) ← utf16("legacy");
-            (o₆ .ₗ utf16("reason")) ← utf16("no-claim");
+            return: injl(let o₄ := allocObj["kind", "reason", "requestedVersion"];
+            (o₄ .ₗ utf16("requestedVersion")) ← undefined;
+            (o₄ .ₗ utf16("kind")) ← utf16("legacy");
+            (o₄ .ₗ utf16("reason")) ← utf16("no-claim");
             (if ~(headerVersion = undefined) then
-               ((o₆ .ₗ utf16("requestedVersion")) ← headerVersion;
+               ((o₄ .ₗ utf16("requestedVersion")) ← headerVersion;
                 #())
              else
                #());
-            o₆)
+            o₄)
           | injr(e) => return: injr(e)
         | injr(e) => return: injr(e)
       | injr(e) => return: injr(e))
@@ -1346,16 +1342,14 @@ def src.shared.inboundClassification.modernOnlyStrictRejection : Val := il_val%
                        match r₅ with
                        | injl(t₅) => let requested := t₅;
                          let error := (if requested = undefined then
-                            (let t₆ := (let o₁ := allocObj["supported"];
-                              (o₁ .ₗ utf16("supported")) ← &arrayCopy supportedVersions;
-                              o₁);
+                            (let t₆ := ref((#(), list((utf16("supported"), &arrayCopy supportedVersions))));
                              &src.types.errors.ProtocolError.new #(.int (-32022)) utf16("Unsupported protocol version: the request did not name a protocol version") t₆)
                           else
                             &src.types.errors.UnsupportedProtocolVersionError.new
-                              (let o₂ := allocObj["supported", "requested"];
-                               (o₂ .ₗ utf16("supported")) ← &arrayCopy supportedVersions;
-                               (o₂ .ₗ utf16("requested")) ← requested;
-                               o₂)
+                              (let o₁ := allocObj["supported", "requested"];
+                               (o₁ .ₗ utf16("supported")) ← &arrayCopy supportedVersions;
+                               (o₁ .ₗ utf16("requested")) ← requested;
+                               o₁)
                               undefined);
                          let r₇ := &src.shared.inboundClassification.rejection utf16("era-classification") utf16("modern-only-missing-envelope") #(.int 400) error #(.bool true);
                          match r₇ with

@@ -8,193 +8,346 @@ import McpMiddlewareHono.Spec.HonoRequest.header_2
 import McpMiddlewareHono.Triple.Context.Triples.Defs
 import McpMiddlewareHono.Spec.Context.req
 import McpMiddlewareHono.Spec.Context.json_1
+import InductiveLean.TypeScript.Unknown
+import InductiveLean.TypeScript.Effect
+import InductiveLean.TypeScript.Turn
+import InductiveLean.TypeScript.Throw
 
 namespace McpMiddlewareHono.src.middleware.hostHeaderValidation
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-set_option hygiene false in
-/-- Completes a thrown branch inside the async task body by rejecting the task's promise. -/
-local macro "hono_throw_leaf" : tactic => `(tactic| (
-    wp_pures
-    wp_bind (&throwOutT _ _ _)
-    iapply (wp_throwOutT_throw γ turn task _ I _) $$ Hlock Hlocked HI HcanYield))
-
-set_option hygiene false in
-/-- Finishes a normal task result `val` through `throwOutT` and the `#()`-to-`undefined` normalization. -/
-local macro "hono_return_leaf" v:ident : tactic => `(tactic| (
-    wp_pures
-    wp_bind (&throwOutT _ _ _)
-    iapply wp_throwOutT_return
-    wp_pures
-    by_cases hUnit : $v = il_val(#())
-    · subst hUnit
-      wp_pures
-      simp only [beq_self_eq_true]
-      wp_pures
-      imodintro
-      iframe Hlocked HI HcanYield
-      iexists none
-      ipureintro
-      exact ⟨rfl, trivial⟩
-    · have hSafe : Val.compareSafe $v il_val(#()) = true := by
-        simp [Val.compareSafe, Val.isUnboxed, BaseLit.isUnboxed]
-      have hNotVoidBeq : ($v == il_val(#())) = false := by simp [hUnit]
-      wp_pures
-      simp only [hNotVoidBeq]
-      wp_pures
-      imodintro
-      iframe Hlocked HI HcanYield
-      iexists (some $v)
-      ipureintro
-      exact ⟨rfl, trivial⟩))
-
+set_option linter.iris.dupNamespace false
 section
 variable {hlc : HasLC} {GF : BundledGFunctors} [InductiveLangGS hlc GF]
 variable [Impls]
 local bi (IProp GF)
 
-set_option linter.iris.dupNamespace false in
-theorem hostHeaderValidation.wp_proof
+omit [Impls] in
+private theorem hostHeaderPasses_of_validated_true {urlBoundary : Web.UrlBoundary}
+    {headerValue : Option (List UInt16)} {allowedHostnames₀ : List (List UInt16)}
+    {hostname : List UInt16}
+    (hValidated : server.server.middleware.hostHeaderValidation.validateHostHeader.ensures urlBoundary
+      { old := { hostHeader := headerValue.map some, allowedHostnames := allowedHostnames₀ },
+        ret := server.server.middleware.hostHeaderValidation.HostHeaderValidationResult.Model.true hostname }) :
+    Intent.hostHeaderPasses urlBoundary allowedHostnames₀ headerValue := by
+  obtain ⟨hMissing, hAllowlist⟩ := hValidated
+  rcases headerValue with _ | header
+  · obtain ⟨_, _, _, hFalse⟩ := hMissing (Or.inl rfl)
+    cases hFalse
+  · by_cases hEmpty : header = []
+    · subst hEmpty
+      obtain ⟨_, _, _, hFalse⟩ := hMissing (Or.inr (Or.inr rfl))
+      cases hFalse
+    · by_cases hAllowed : ∃ parsed, Intent.hostHeaderAllowed urlBoundary allowedHostnames₀ header parsed
+      · obtain ⟨parsed, hParsed⟩ := hAllowed
+        exact ⟨header, parsed, rfl, hEmpty, hParsed⟩
+      · obtain ⟨_, _, _, _, hFalse, _⟩ := (hAllowlist header rfl hEmpty).2 hAllowed
+        cases hFalse
+
+omit [Impls] in
+private theorem not_hostHeaderPasses_of_validated_false {urlBoundary : Web.UrlBoundary}
+    {headerValue : Option (List UInt16)} {allowedHostnames₀ : List (List UInt16)}
+    {errorCode message : List UInt16} {hostHeaderEcho hostnameEcho : Option (List UInt16)}
+    (hValidated : server.server.middleware.hostHeaderValidation.validateHostHeader.ensures urlBoundary
+      { old := { hostHeader := headerValue.map some, allowedHostnames := allowedHostnames₀ },
+        ret := server.server.middleware.hostHeaderValidation.HostHeaderValidationResult.Model.false errorCode message hostHeaderEcho hostnameEcho }) :
+    ¬ Intent.hostHeaderPasses urlBoundary allowedHostnames₀ headerValue := by
+  obtain ⟨-, hAllowlist⟩ := hValidated
+  rintro ⟨header, parsed, rfl, hNonempty, hAllowed⟩
+  have hTrue := (hAllowlist header rfl hNonempty).1 parsed hAllowed
+  cases hTrue
+
+omit [Impls] in
+private theorem wp_throwOutT_throw_afterCall (turnName : TurnName) (turn task reason : Val)
+    (shared afterCall : IProp GF) (post : Val → IProp GF) :
+    isLock turnName turn shared -∗ locked turnName -∗ shared -∗
+      owesTurn turnName shared afterCall task -∗ afterCall -∗
+      WP il(&throwOutT &turn &task v(injr(&reason))) {{ post }} := by
+  iintro #Hlock Hlocked Hshared Howes Hafter
+  ihave HcanYield := canYield_intro turnName shared afterCall task $$ [Howes Hafter]
+  · iframe Howes Hafter
+  iapply (wp_throwOutT_throw turnName turn task reason shared) $$ Hlock Hlocked Hshared HcanYield
+
+omit [Impls] in
+private theorem wp_normalize_unit_ret (v : Val) (P : Val → IProp GF) :
+    P (if v == il_val(#()) then il_val(undefined) else v) ⊢
+      WP il(if &v = #() then undefined else &v) {{ r, P r }} := by
+  by_cases hUnit : v = il_val(#())
+  · subst hUnit
+    simp only [beq_self_eq_true, ite_true]
+    iintro HP
+    wp_pures
+    simp only [beq_self_eq_true]
+    wp_pures
+    (try wp_if_true)
+    imodintro
+    iexact HP
+  · have hSafe : Val.compareSafe v il_val(#()) = true := by
+      simp [Val.compareSafe, Val.isUnboxed, BaseLit.isUnboxed]
+    have hNotUnit : (v == il_val(#())) = false := by simp [hUnit]
+    simp only [hNotUnit, Bool.false_eq_true, ite_false]
+    iintro HP
+    wp_pures
+    simp only [hNotUnit]
+    wp_pures
+    (try wp_if_false)
+    imodintro
+    iexact HP
+
+theorem hostHeaderValidation.wp_core
     (h_validateHostHeader : server.server.middleware.hostHeaderValidation.validateHostHeader.spec (GF := GF))
-    (h_header_2 : HonoRequest.header_2.spec (GF := GF)) (h_req : Context.req.spec (GF := GF))
     (h_json_1 : Context.json_1.spec (GF := GF)) :
     hostHeaderValidation.spec (GF := GF) := by
-  intro I γ turn allowedHostnames allowedHostnames₀
+  intro urlBoundary honoBoundary effOwn hUrlContract hHonoContract I γ turn allowedHostnames allowedHostnames₀
+  obtain ⟨hReq, hHeader⟩ := hHonoContract
   iintro %post ⟨#Hlock, Hlocked, HI, Harr, -⟩ Hpost
   ihave #Harr := Harr
   wp_rec
   wp_pures
   imodintro
-  ispecialize Hpost $$ %_ %(fun _ _ _ => True)
+  ispecialize Hpost $$ %_ %(fun s₀ c nextRel s₁ outcome =>
+    Intent.honoHostMiddlewareRelation urlBoundary (honoBoundary.header c (utf16 "host")) allowedHostnames₀ s₀ c nextRel s₁ outcome)
   iapply Hpost
   iframe Hlocked HI
   isplitl [Harr]
   · iexact Harr
   isplitr
-  · iunfold fnAtWT2
-    iunfold fnAtWE2
-    iapply (fnAtW2_intro iprop(isLock γ turn I ∗ arrayAt allowedHostnames Perm.frozen.dfrac strElem allowedHostnames₀))
-    · intro c c₀ next next₀
-      iintro %callPost ⟨⟨#Hlock, #Harr⟩, ⟨Hlocked, HI⟩, %hc, #Hnext⟩ HcallPost
+  · iapply (fnAtWET2_intro (frame := iprop(locked γ ∗ I)) (effOwn := effOwn)
+      (firstArgumentOwn := valueElem fun m => m)
+      (secondArgumentOwn := fnAtWET0 iprop(locked γ ∗ I) effOwn (fun (r : Val) (m : Unit → Prop) => pending γ I r (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜m α⌝))))
+      (resultOwn := fun (r : Val) (m : Option Val → Prop) => pending γ I r (fun ρ => iprop(∃ α, (valueElem fun m => optionVal il_val(undefined) (fun x => x) m) ρ α ∗ ⌜m α⌝)))
+      iprop(isLock γ turn I ∗ arrayAt allowedHostnames Perm.frozen.dfrac strElem allowedHostnames₀))
+    · intro s₀ c c₀ next nextRel
+      iintro %callPost ⟨⟨#Hlock, #Harr⟩, ⟨Hlocked, HI⟩, Heff, %hc, #Hnext⟩ HcallPost
       subst hc
       wp_pures
+      let afterCall : IProp GF :=
+        iprop(∃ s₁, effOwn s₁ ∗
+          ⌜Intent.honoHostEffRel urlBoundary (honoBoundary.header c (utf16 "host")) allowedHostnames₀ s₀ c nextRel s₁⌝)
       let valuePost : Val → IProp GF :=
-        fun ρ => iprop(∃ α, (valueElem fun m => optionVal il_val(undefined) (fun x => x) m) ρ α ∗ ⌜True⌝)
-      wp_apply (wp_asyncT γ turn _ I iprop(True) valuePost) $$ Hlock Hlocked HI
-      · iintro %task Hlocked HI Howes
-        ihave HcanYield := canYield_of_owesTurn γ I task $$ Howes
+        fun ρ => iprop(∃ α, (valueElem fun m => optionVal il_val(undefined) (fun x => x) m) ρ α ∗
+          ⌜Intent.honoHostPromisePred urlBoundary (honoBoundary.header c (utf16 "host")) allowedHostnames₀ s₀ c nextRel α⌝)
+      wp_apply (wp_asyncT_effect γ turn _ I effOwn s₀ afterCall valuePost) $$ Hlock Hlocked HI Heff
+      · iintro %task Hlocked HI Heff Howes
         wp_pures
-        wp_apply (wp_checkReference_native c (some "req") "get") $$ [] with %ref1 Href1
-        · itrivial
-        icases Href1 with (%hOk1 | ⟨%err1, %hErr1⟩)
-        · obtain ⟨-, -, hRef1⟩ := hOk1
-          subst hRef1
-          wp_pures
-          wp_apply (h_req Unit Unit Unit (fun _ _ => iprop(True)) (fun _ _ => iprop(True)) (fun _ _ => iprop(True)) c) $$ [] with %reqVal -
-          · ipureintro
-            trivial
-          wp_pures
-          wp_apply (wp_checkReference_native reqVal (some "header") "call") $$ [] with %ref2 Href2
+        by_cases hCNN : Intent.IsNonNullish c
+        · wp_apply (wp_checkReference_value c _ hCNN.1 hCNN.2) $$ [] with -
           · itrivial
-          icases Href2 with (%hOk2 | ⟨%err2, %hErr2⟩)
-          · obtain ⟨-, -, hRef2⟩ := hOk2
-            subst hRef2
+          wp_pures
+          wp_apply (hReq c) $$ [] with %reqVal ⟨%hReqEq, %hReqNN⟩
+          · ipureintro; trivial
+          wp_pures
+          wp_apply (wp_checkReference_value reqVal _ hReqNN.1 hReqNN.2) $$ [] with -
+          · itrivial
+          wp_pures
+          wp_apply (hHeader reqVal [0x68, 0x6F, 0x73, 0x74]) $$ [] with %hdrVal %hHdrEq
+          · ipureintro; trivial
+          wp_pures
+          have hHdrMatch : hdrVal = honoBoundary.header c (utf16 "host") := by
+            dsimp only at hReqEq hHdrEq
+            have hKey : ([0x68, 0x6F, 0x73, 0x74] : List UInt16) = utf16 "host" := by decide
+            rw [hKey] at hHdrEq
+            rw [hHdrEq, hReqEq]; rfl
+          have hOpt : optionVal il_val(undefined) (fun x => il_val(#(.str16 x))) hdrVal =
+              optionVal il_val(undefined) (fun x => optionVal il_val(null) (fun x => il_val(#(.str16 x))) x) (hdrVal.map some) :=
+            hdrVal.rec rfl (fun _ => rfl)
+          rw [hOpt]
+          have hVal := h_validateHostHeader urlBoundary hUrlContract .frozen (hdrVal.map some) allowedHostnames allowedHostnames₀
+          wp_apply hVal $$ [Harr] with %valRes HvalRes
+          · isplitl [Harr]
+            · iexact Harr
+            · ipureintro; trivial
+          icases HvalRes with (⟨%resVal, %resModel, %hRet, -, HresOwn, %hValEns⟩ | ⟨%thrown, %hThrow, -, %hValThrows⟩)
+          · subst hRet
             wp_pures
-            wp_apply (h_header_2 Unit Unit (fun _ _ => iprop(True)) (fun _ _ => iprop(True)) reqVal [0x68, 0x6F, 0x73, 0x74]) $$ [] with %hdrVal -
-            · ipureintro
-              trivial
-            wp_pures
-            have hOpt : optionVal il_val(undefined) (fun x => il_val(#(.str16 x))) hdrVal =
-                optionVal il_val(undefined) (fun x => optionVal il_val(null) (fun x => il_val(#(.str16 x))) x) (hdrVal.map some) :=
-              hdrVal.rec rfl (fun _ => rfl)
-            rw [hOpt]
-            wp_apply (h_validateHostHeader .frozen (hdrVal.map some) allowedHostnames allowedHostnames₀) $$ [] with %valRes HvalRes
-            · isplitl []
-              · iexact Harr
-              · ipureintro
-                trivial
-            icases HvalRes with (⟨%resVal, %resModel, %hRet, -, HresOwn, -⟩ | ⟨%thrown, %hThrow, -, -⟩)
-            · subst hRet
+            cases resModel with
+            | true hostname =>
+              have hPasses : Intent.hostHeaderPasses urlBoundary allowedHostnames₀ (honoBoundary.header c (utf16 "host")) := by
+                rw [← hHdrMatch]
+                exact hostHeaderPasses_of_validated_true hValEns
+              iunfold server.server.middleware.hostHeaderValidation.HostHeaderValidationResult.own at HresOwn
+              icases HresOwn with ⟨%resLoc, %hResLoc, -, Hok, -⟩
+              subst hResLoc
               wp_pures
-              cases resModel with
-              | true =>
-                iunfold server.server.middleware.hostHeaderValidation.HostHeaderValidationResult.own at HresOwn
-                icases HresOwn with ⟨%resLoc, %hResLoc, -, Hok, -⟩
-                subst hResLoc
+              wp_apply wp_checkReference_loc $$ [] with -
+              · itrivial
+              wp_pures
+              wp_load
+              wp_pures
+              wp_apply (wp_fnAtWET0 (frame := iprop(locked γ ∗ I)) (effOwn := effOwn)) $$ [Hnext Hlocked HI Heff]
+                with %nextOutcome ⟨⟨Hlocked, HI⟩, (⟨%eff₁, %pNext, %pNextM, %hNextPair, Heff₁, HpendingNext⟩ | ⟨%eff₁, %thrownNext, %hNextThrowPair, Heff₁⟩)⟩
+              · iframe Hnext Hlocked HI Heff
+              · obtain ⟨hNext, hNextRel⟩ := hNextPair
+                subst hNext
                 wp_pures
-                wp_apply wp_checkReference_loc $$ [] with -
+                ihave HcanYield := canYield_intro γ I afterCall task $$ [Howes Heff₁]
+                · iframe Howes
+                  iexists eff₁
+                  iframe Heff₁
+                  ipureintro
+                  exact ⟨fun _ => ⟨fun _ => ⟨.inl pNextM, hNextRel⟩, fun hNo => absurd hPasses hNo⟩, fun hNo => absurd hCNN hNo⟩
+                wp_apply (wp_awaitT γ turn task pNext I (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜pNextM α⌝))) $$ [Hlocked HI HcanYield HpendingNext]
+                  with %awaited ⟨Hlocked, HI, HcanYield, ⟨%unitVal, %hVoid, %hpNext⟩⟩
+                · iframe Hlock Hlocked HI HcanYield HpendingNext
+                cases unitVal
+                wp_pures
+                wp_bind (&throwOutT _ _ _)
+                iapply wp_throwOutT_return
+                wp_pures
+                iapply (wp_normalize_unit_ret awaited (fun r => iprop(locked γ ∗ I ∗ canYield γ I task ∗ valuePost r)))
+                iframe Hlocked HI HcanYield
+                by_cases hAwaitedUnit : awaited = il_val(#())
+                · simp only [hAwaitedUnit, beq_self_eq_true, ite_true]
+                  iexists none
+                  ipureintro
+                  refine ⟨rfl, fun _ _ => ⟨eff₁, pNextM, hNextRel, hpNext⟩⟩
+                · have hNotUnit : (awaited == il_val(#())) = false := by simp [hAwaitedUnit]
+                  simp only [hNotUnit, Bool.false_eq_true, ite_false]
+                  iexists (some awaited)
+                  ipureintro
+                  refine ⟨rfl, fun _ _ => ⟨eff₁, pNextM, hNextRel, hpNext⟩⟩
+              · obtain ⟨hThrownNext, hNextRel⟩ := hNextThrowPair
+                subst hThrownNext
+                wp_pures
+                wp_bind (&throwOutT _ _ _)
+                iapply (wp_throwOutT_throw_afterCall γ turn task thrownNext I afterCall) $$ Hlock Hlocked HI Howes [Heff₁]
+                iexists eff₁
+                iframe Heff₁
+                ipureintro
+                exact ⟨fun _ => ⟨fun _ => ⟨.inr thrownNext, hNextRel⟩, fun hNo => absurd hPasses hNo⟩, fun hNo => absurd hCNN hNo⟩
+            | false errorCode msg _ _ =>
+              have hNotPasses : ¬ Intent.hostHeaderPasses urlBoundary allowedHostnames₀ (honoBoundary.header c (utf16 "host")) := by
+                rw [← hHdrMatch]
+                exact not_hostHeaderPasses_of_validated_false hValEns
+              iunfold server.server.middleware.hostHeaderValidation.HostHeaderValidationResult.own at HresOwn
+              icases HresOwn with ⟨%resLoc, %hResLoc, -, Hok, -, -, Hmessage, -, -⟩
+              subst hResLoc
+              wp_pures
+              wp_apply wp_checkReference_loc $$ [] with -
+              · itrivial
+              wp_pures
+              wp_load
+              wp_pures
+              wp_apply (wp_checkReference_value c _ hCNN.1 hCNN.2) $$ [] with -
+              · itrivial
+              wp_pures
+              wp_apply wp_checkReference_loc $$ [] with -
+              · itrivial
+              wp_pures
+              wp_load
+              wp_pures
+              let errEntries : List (List UInt16 × Unknown) :=
+                [(utf16 "code", .number (-32000)),
+                 (utf16 "message", .string msg)]
+              wp_apply (wp_objectLit (GF := GF) (es := errEntries)
+                (ws := [il_val(#(.int (-32000))), il_val(#(.str16 msg))])
+                (by simp only [errEntries, List.map_cons, List.map_nil]; decide) ?_) $$ []
+              · rfl
+              · simp only [errEntries, List.map_cons, List.map_nil, unknownList, unknownAt]
+                itrivial
+              iintro %errLoc #HerrUnknown
+              wp_pures
+              let bodyEntries : List (List UInt16 × Unknown) :=
+                [(utf16 "jsonrpc", .string (utf16 "2.0")),
+                 (utf16 "error", .object errEntries),
+                 (utf16 "id", .null)]
+              wp_apply (wp_objectLit (GF := GF) (es := bodyEntries)
+                (ws := [il_val(#(.str16 (utf16 "2.0"))), il_val(#(.loc errLoc)), il_val(null)])
+                (by simp only [bodyEntries, List.map_cons, List.map_nil]; decide) ?_) $$ []
+              · rfl
+              · simp only [bodyEntries, List.map_cons, List.map_nil, unknownList]
+                isplitr
+                · iunfold unknownAt; itrivial
+                isplitl []
+                · iexact HerrUnknown
+                isplitr
+                · iunfold unknownAt; itrivial
                 · itrivial
-                wp_pures
-                wp_load
-                wp_pures
-                wp_apply (wp_fnAtWT0 (F := iprop(locked γ ∗ I))) $$ [Hnext Hlocked HI] with %nextOutcome ⟨⟨Hlocked, HI⟩, (⟨%pNext, %pNextM, %⟨hNext, -⟩, HpendingNext⟩ | ⟨%thrownNext, %⟨hThrownNext, -⟩⟩)⟩
-                · iframe Hnext Hlocked HI
-                · subst hNext
-                  wp_pures
-                  wp_apply (wp_awaitT γ turn task pNext I (fun ρ => iprop(∃ α, voidElem ρ α ∗ ⌜pNextM α⌝))) $$ [Hlocked HI HcanYield HpendingNext] with %awaited ⟨Hlocked, HI, HcanYield, -⟩
-                  · iframe Hlock Hlocked HI HcanYield HpendingNext
-                  hono_return_leaf awaited
-                · subst hThrownNext
-                  hono_throw_leaf
-              | false errorCode msg _ _ =>
-                iunfold server.server.middleware.hostHeaderValidation.HostHeaderValidationResult.own at HresOwn
-                icases HresOwn with ⟨%resLoc, %hResLoc, -, Hok, -, -, Hmessage, -, -⟩
-                subst hResLoc
-                wp_pures
-                wp_apply wp_checkReference_loc $$ [] with -
-                · itrivial
-                wp_pures
-                wp_load
-                wp_pures
-                wp_apply (wp_checkReference_native c (some "json") "call") $$ [] with %ref3 Href3
-                · itrivial
-                icases Href3 with (%hOk3 | ⟨%err3, %hErr3⟩)
-                · obtain ⟨-, -, hRef3⟩ := hOk3
-                  subst hRef3
-                  wp_pures
-                  wp_apply wp_checkReference_loc $$ [] with -
-                  · itrivial
-                  wp_pures
-                  wp_load
-                  wp_pures
-                  wp_alloc errLoc with HerrCell
-                  imod pointsTo_persist $$ HerrCell with #HerrCell
-                  wp_pures
-                  wp_alloc bodyLoc with HbodyCell
-                  imod pointsTo_persist $$ HbodyCell with #HbodyCell
-                  wp_pures
-                  have hJson := h_json_1 Unit Unit (fun _ _ => iprop(True)) (fun _ _ => iprop(True)) c il_val(#(.loc bodyLoc)) (.foreign il_val(#(.loc bodyLoc))) (some (403 : Int)) none
-                  simp only [optionVal] at hJson
-                  wp_apply hJson $$ [] with %jsonRet -
-                  · isplitl []
-                    · iapply unknownAt_foreign
-                    · ipureintro
-                      trivial
-                  hono_return_leaf jsonRet
-                · obtain ⟨_, hRef3⟩ := hErr3
-                  subst hRef3
-                  hono_throw_leaf
-            · subst hThrow
-              hono_throw_leaf
-          · obtain ⟨_, hRef2⟩ := hErr2
-            subst hRef2
-            hono_throw_leaf
-        · obtain ⟨_, hRef1⟩ := hErr1
-          subst hRef1
-          hono_throw_leaf
-      · iintro %promise Hlocked HI - Hpending
+              iintro %bodyLoc #HbodyUnknown
+              wp_pures
+              have hJson := h_json_1 Unit Unit (fun _ _ => iprop(True)) (fun _ _ => iprop(True)) effOwn
+                c il_val(#(.loc bodyLoc)) (.object bodyEntries) (some (403 : Int)) none s₀
+              simp only [optionVal] at hJson
+              wp_apply hJson $$ [Heff] with %jsonRet %eff₁ ⟨-, Heff₁, %hJsonEns⟩
+              · isplitl []
+                · iexact HbodyUnknown
+                isplitl [Heff]
+                · iexact Heff
+                · ipureintro; trivial
+              dsimp only [Context.json_1.ensures] at hJsonEns
+              have hPayload : Intent.isForbiddenJsonRpcErrorPayload (.object bodyEntries) := by
+                refine ⟨bodyEntries, errEntries, msg, rfl, ?_, ?_, ?_, ?_, ?_⟩
+                · simp only [bodyEntries, List.lookup]; rfl
+                · simp only [bodyEntries, List.lookup]
+                  rw [show (utf16 "error" == utf16 "jsonrpc") = false by decide]
+                  rfl
+                · simp only [errEntries, List.lookup]; rfl
+                · simp only [errEntries, List.lookup]
+                  rw [show (utf16 "message" == utf16 "code") = false by decide]
+                  rfl
+                · simp only [bodyEntries, List.lookup]
+                  rw [show (utf16 "id" == utf16 "jsonrpc") = false by decide,
+                      show (utf16 "id" == utf16 "error") = false by decide]
+                  rfl
+              ihave HcanYield := canYield_intro γ I afterCall task $$ [Howes Heff₁]
+              · iframe Howes
+                iexists eff₁
+                iframe Heff₁
+                ipureintro
+                exact ⟨fun _ => ⟨fun hP => absurd hP hNotPasses, fun _ => ⟨.object bodyEntries, hPayload, hJsonEns⟩⟩, fun hNo => absurd hCNN hNo⟩
+              wp_pures
+              wp_bind (&throwOutT _ _ _)
+              iapply wp_throwOutT_return
+              wp_pures
+              iapply (wp_normalize_unit_ret jsonRet (fun r => iprop(locked γ ∗ I ∗ canYield γ I task ∗ valuePost r)))
+              iframe Hlocked HI HcanYield
+              by_cases hJsonUnit : jsonRet = il_val(#())
+              · simp only [hJsonUnit, beq_self_eq_true, ite_true]
+                iexists none
+                ipureintro
+                exact ⟨rfl, fun _ hP => absurd hP hNotPasses⟩
+              · have hNotUnit : (jsonRet == il_val(#())) = false := by simp [hJsonUnit]
+                simp only [hNotUnit, Bool.false_eq_true, ite_false]
+                iexists (some jsonRet)
+                ipureintro
+                exact ⟨rfl, fun _ hP => absurd hP hNotPasses⟩
+          · exact False.elim hValThrows
+        · wp_apply (wp_checkReference_native c (some "req") "get") $$ [] with %ref1 Href1
+          · itrivial
+          icases Href1 with (%hOk1 | ⟨%err1, %hErr1⟩)
+          · exact False.elim (hCNN ⟨hOk1.1, hOk1.2.1⟩)
+          · obtain ⟨-, hRef1⟩ := hErr1
+            subst hRef1
+            wp_pures
+            wp_bind (&throwOutT _ _ _)
+            iapply (wp_throwOutT_throw_afterCall γ turn task err1 I afterCall) $$ Hlock Hlocked HI Howes [Heff]
+            iexists s₀
+            iframe Heff
+            ipureintro
+            exact ⟨fun hY => absurd hY hCNN, fun _ => rfl⟩
+      · iintro %promise Hlocked HI Hafter Hpending
+        icases Hafter with ⟨%s₁, Heff₁, %hEffRel⟩
         wp_pures
         imodintro
-        iapply HcallPost $$ %_ %(.inl (fun _ => True))
+        iapply HcallPost
         iframe Hlocked HI
-        isplitl [Hpending]
-        · iapply callOutcome_inl
-          iexact Hpending
-        · ipureintro
-          trivial
+        ileft
+        iexists s₁, promise, (Intent.honoHostPromisePred urlBoundary (honoBoundary.header c (utf16 "host")) allowedHostnames₀ s₀ c nextRel)
+        iframe Heff₁ Hpending
+        ipureintro
+        exact ⟨rfl, _, rfl, hEffRel, fun _ hP => hP⟩
     · isplit <;> first | iexact Hlock | iexact Harr
   ipureintro
-  trivial
+  intro s₀ c nextRel s₁ outcome hRet
+  exact hRet
+
+theorem hostHeaderValidation.wp_proof
+    (h_validateHostHeader : server.server.middleware.hostHeaderValidation.validateHostHeader.spec (GF := GF))
+    (_h_header_2 : HonoRequest.header_2.spec (GF := GF))
+    (_h_req : Context.req.spec (GF := GF))
+    (h_json_1 : Context.json_1.spec (GF := GF)) :
+    hostHeaderValidation.spec (GF := GF) :=
+  hostHeaderValidation.wp_core h_validateHostHeader h_json_1
 
 end
 

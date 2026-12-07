@@ -40,7 +40,8 @@ def src.types.types.JSONRPCRequest.own (v : Val)
     ⌜∃ entries, m = .object entries ∧
       (∃ val, (entries.lookup [0x6D, 0x65, 0x74, 0x68, 0x6F, 0x64]) = some val ∧ ∃ s, val = .string s) ∧
       (∃ val, (entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63]) = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) ∧
-      (∃ val, (entries.lookup [0x69, 0x64]) = some val ∧ ((∃ s, val = .string s) ∨ (∃ n, val = .number n)))⌝)
+      (∃ val, (entries.lookup [0x69, 0x64]) = some val ∧ ((∃ s, val = .string s) ∨ (∃ n, val = .number n))) ∧
+      m.noForeign = true⌝)
 
 set_option linter.iris.dupNamespace false in
 /-- An object of type `MessageClassification` at `v`, with model `m`. It holds the identity cell and
@@ -57,7 +58,8 @@ def src.types.types.JSONRPCNotification.own (v : Val)
   iprop(unknownAt v m ∗
     ⌜∃ entries, m = .object entries ∧
       (∃ val, (entries.lookup [0x6D, 0x65, 0x74, 0x68, 0x6F, 0x64]) = some val ∧ ∃ s, val = .string s) ∧
-      (∃ val, (entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63]) = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30])⌝)
+      (∃ val, (entries.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63]) = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) ∧
+      m.noForeign = true⌝)
 
 set_option linter.iris.dupNamespace false in
 /-- An object of type `UnsupportedProtocolVersionErrorData` at `v`, with model `m`. It holds the

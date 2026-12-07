@@ -1,3 +1,4 @@
+import InductiveLean.JsString
 import McpMiddlewareExpress.TypeLemmas
 import McpMiddlewareExpress.Triple.server.server.middleware.originValidation.Triples.Defs
 import McpMiddlewareExpress.Spec.server.server.middleware.originValidation.localhostAllowedOrigins
@@ -16,6 +17,7 @@ theorem localhostAllowedOrigins.wp_proof :
   iintro %post _ Hpost
   wp_rec
   wp_pures
+  iapply wp_fupd
   wp_apply (wp_arrayLit [il_val(#(.str16 [0x6C, 0x6F, 0x63, 0x61, 0x6C, 0x68, 0x6F, 0x73, 0x74])), il_val(#(.str16 [0x31, 0x32, 0x37, 0x2E, 0x30, 0x2E, 0x30, 0x2E, 0x31])), il_val(#(.str16 [0x5B, 0x3A, 0x3A, 0x31, 0x5D]))] (P := strElem) (ms := [[0x6C, 0x6F, 0x63, 0x61, 0x6C, 0x68, 0x6F, 0x73, 0x74], [0x31, 0x32, 0x37, 0x2E, 0x30, 0x2E, 0x30, 0x2E, 0x31], [0x5B, 0x3A, 0x3A, 0x31, 0x5D]])) $$ [] with %location Harray
   · simp only [bigSepL2]
     ipureintro
@@ -25,6 +27,8 @@ theorem localhostAllowedOrigins.wp_proof :
   imodintro
   iapply Hpost
   iframe Harray
+  ipureintro
+  rfl
 
 end
 

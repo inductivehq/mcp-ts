@@ -2,3 +2,6 @@ import McpMiddlewareExpress.Types
 import McpMiddlewareExpress.TypeLemmas
 import McpMiddlewareExpress.Code
 import McpMiddlewareExpress.Link
+import McpMiddlewareExpress.Proof.Guarantees.ExpressHostNonBypass
+import McpMiddlewareExpress.Proof.Guarantees.ExpressOriginNonBypass
+import McpMiddlewareExpress.Specgen

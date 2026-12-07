@@ -95,7 +95,8 @@ private theorem crb_modern_req_toPerm (p : Perm) {l : Loc}
     {wMsg wCls : Val}
     (hShape : ∃ es, msg = .object es ∧ (∃ v, es.lookup [0x6D, 0x65, 0x74, 0x68, 0x6F, 0x64] = some v ∧ ∃ x, v = .string x) ∧
       (∃ val, es.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63] = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) ∧
-      ∃ v, es.lookup [0x69, 0x64] = some v ∧ ((∃ x, v = .string x) ∨ (∃ x, v = .number x))) :
+      (∃ v, es.lookup [0x69, 0x64] = some v ∧ ((∃ x, v = .string x) ∨ (∃ x, v = .number x))) ∧
+      msg.noForeign = true) :
     objId (GF := GF) .exclusive l -∗
     (l .ₗ "kind") ↦ some il_val(utf16("modern")) -∗
     (l .ₗ "messageKind") ↦ some il_val(utf16("request")) -∗
@@ -752,8 +753,9 @@ theorem classifyRequestBody.wp_core
                         have hShape : ∃ es, Unknown.object bodyEntries = .object es ∧
                             (∃ v, es.lookup [0x6D, 0x65, 0x74, 0x68, 0x6F, 0x64] = some v ∧ ∃ x, v = .string x) ∧
                             (∃ val, es.lookup [0x6A, 0x73, 0x6F, 0x6E, 0x72, 0x70, 0x63] = some val ∧ ∃ s, val = .string s ∧ s = [0x32, 0x2E, 0x30]) ∧
-                            ∃ v, es.lookup [0x69, 0x64] = some v ∧ ((∃ x, v = .string x) ∨ (∃ x, v = .number x)) :=
-                          ⟨bodyEntries, rfl, ⟨_, hMethLook, methStr, rfl⟩, hJsonRpc, hId⟩
+                            (∃ v, es.lookup [0x69, 0x64] = some v ∧ ((∃ x, v = .string x) ∨ (∃ x, v = .number x))) ∧
+                            (Unknown.object bodyEntries).noForeign = true :=
+                          ⟨bodyEntries, rfl, ⟨_, hMethLook, methStr, rfl⟩, hJsonRpc, hId.1, hId.2⟩
                         imod (crb_modern_req_toPerm outPerm (l := mrLoc) (msg := .object bodyEntries) (cls := clsModel)
                           (wMsg := il_val(#(.loc bodyLoc))) (wCls := clsVal) hShape)
                           $$ HidMR HkindMR HmkMR HmsgMR HbodyUnk HclsMR HclsOwn with HoutOwn
@@ -984,17 +986,40 @@ theorem classifyRequestBody.wp_core
                   wp_apply (wp_arrayJoin (elementOwn := strElem) [0x2C, 0x20]) $$ [HmissArr] with HmissArr
                   · iexact HmissArr
                   wp_pures
-                  wp_apply crb_alloc_env_wp $$ [] with %o₄ ⟨Ho₄Id, Ho₄Env⟩
-                  · itrivial
+                  wp_apply (wp_arrayCopy (location := missLoc) (fraction := (DFrac.own 1)) (P := strElem) (ms := missList))
+                    $$ [HmissArr] with %copyLoc ⟨_, HcopyArr⟩
+                  · iexact HmissArr
+                  imod (arrayAt_toPerm .frozen) $$ HcopyArr with HcopyArr
+                  isimp only [Perm.dfrac_frozen] at HcopyArr
+                  ihave #HcopyArrUnk := src.shared.envelope.arrayAt_strElem_to_unknownAt $$ HcopyArr
                   wp_pures
-                  wp_apply crb_alloc_missing_wp $$ [] with %o₅ ⟨Ho₅Id, Ho₅Miss⟩
-                  · itrivial
-                  wp_pures; wp_store; wp_pures; wp_store; wp_pures
+                  let missingEntries : List (List UInt16 × Unknown) :=
+                    [(utf16 "missing", .array (missList.map Unknown.string))]
+                  wp_apply (wp_objectLit (GF := GF) (es := missingEntries) (ws := [il_val(#(.loc copyLoc))])
+                    (by simp only [missingEntries, List.map_cons, List.map_nil]; decide) ?_) $$ []
+                  · rfl
+                  · simp only [missingEntries, List.map_cons, List.map_nil, unknownList]
+                    isplitl []
+                    · iexact HcopyArrUnk
+                    · itrivial
+                  iintro %o₅ #Ho₅Unk
+                  wp_pures
+                  let envEntries : List (List UInt16 × Unknown) :=
+                    [(utf16 "envelope", .object missingEntries)]
+                  wp_apply (wp_objectLit (GF := GF) (es := envEntries) (ws := [il_val(#(.loc o₅))])
+                    (by simp only [envEntries, List.map_cons, List.map_nil]; decide) ?_) $$ []
+                  · rfl
+                  · simp only [envEntries, List.map_cons, List.map_nil, unknownList]
+                    isplitl []
+                    · iexact Ho₅Unk
+                    · itrivial
+                  iintro %o₄ #Ho₄Unk
+                  wp_pures
                   have ⟨_, _, _, _, _, _, _, _, hProtoNew, _, _, _, _, _, _, _⟩ := hContract
-                  wp_apply (hProtoNew (-32602) _ il_val(#(.loc o₄)) (Unknown.foreign il_val(#(.loc o₄))))
+                  wp_apply (hProtoNew (-32602) _ il_val(#(.loc o₄)) (.object envEntries))
                     $$ [] with %errVal ⟨-, %hErrCode, -, -, %hErrNN, %hErrNU⟩
                   · isplit
-                    · iunfold unknownAt; ipureintro; rfl
+                    · iexact Ho₄Unk
                     · ipureintro; trivial
                   wp_pures
                   have hRungEnv : InboundValidationRung.valid [0x65, 0x6E, 0x76, 0x65, 0x6C, 0x6F, 0x70, 0x65] := by

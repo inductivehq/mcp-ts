@@ -5,6 +5,7 @@ import InductiveLean.TypeScript.Reference
 import InductiveLean.TypeScript.Runtime
 import InductiveLean.TypeScript.Array
 import InductiveLean.TypeScript.FunctionThrow
+import InductiveLean.TypeScript.Effect
 import InductiveLean.TypeScript.Unknown
 import InductiveLean.TypeScript.Turn
 import InductiveLean.TypeScript.Throw

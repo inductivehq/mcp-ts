@@ -5,10 +5,7 @@ import McpInboundClassification.Spec.Intent.Predicates
 namespace McpInboundClassification.src.shared.inboundClassification
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic InductiveLean InductiveLean.TypeScript
 
-@[simp] abbrev validateStandardRequestHeaders.requires (preState : validateStandardRequestHeaders.Pre) : Prop :=
-  match preState.route with
-  | .modern_request message _ => McpInboundClassification.Intent.UnknownNoForeign message
-  | _ => True
+@[simp] abbrev validateStandardRequestHeaders.requires (_ : validateStandardRequestHeaders.Pre) : Prop := True
 
 @[simp] abbrev validateStandardRequestHeaders.ensures (boundary : McpInboundClassification.Intent.InboundBoundary)
     (postState : validateStandardRequestHeaders.Post) : Prop :=

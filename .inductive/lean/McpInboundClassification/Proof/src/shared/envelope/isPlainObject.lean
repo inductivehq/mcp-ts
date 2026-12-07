@@ -57,6 +57,74 @@ theorem UnknownNoForeign.list_mem {elements : List Unknown} {elem : Unknown}
     · exact hNo.1
     · exact ih hNo.2 hTail
 
+mutual
+theorem UnknownNoForeign.of_noForeign {value : Unknown} (h : value.noForeign = true) :
+    McpInboundClassification.Intent.UnknownNoForeign value := by
+  cases value with
+  | foreign _ => simp [Unknown.noForeign] at h
+  | array elements =>
+    simp only [Unknown.noForeign] at h
+    exact UnknownNoForeignList.of_noForeign h
+  | object entries =>
+    simp only [Unknown.noForeign] at h
+    exact UnknownNoForeignEntries.of_noForeign h
+  | _ => simp [McpInboundClassification.Intent.UnknownNoForeign]
+
+theorem UnknownNoForeignList.of_noForeign {elements : List Unknown} (h : Unknown.noForeignList elements = true) :
+    McpInboundClassification.Intent.UnknownNoForeignList elements := by
+  cases elements with
+  | nil => trivial
+  | cons head tail =>
+    simp only [Unknown.noForeignList, Bool.and_eq_true] at h
+    exact ⟨UnknownNoForeign.of_noForeign h.1, UnknownNoForeignList.of_noForeign h.2⟩
+
+theorem UnknownNoForeignEntries.of_noForeign {entries : List (List UInt16 × Unknown)}
+    (h : Unknown.noForeignEntries entries = true) :
+    McpInboundClassification.Intent.UnknownNoForeignEntries entries := by
+  cases entries with
+  | nil => trivial
+  | cons head tail =>
+    rcases head with ⟨_, entryVal⟩
+    simp only [Unknown.noForeignEntries, Bool.and_eq_true] at h
+    exact ⟨UnknownNoForeign.of_noForeign h.1, UnknownNoForeignEntries.of_noForeign h.2⟩
+end
+
+mutual
+theorem UnknownNoForeign.to_noForeign {value : Unknown}
+    (h : McpInboundClassification.Intent.UnknownNoForeign value) :
+    value.noForeign = true := by
+  cases value with
+  | foreign _ => exact False.elim h
+  | array elements =>
+    simp only [McpInboundClassification.Intent.UnknownNoForeign] at h
+    exact UnknownNoForeignList.to_noForeign h
+  | object entries =>
+    simp only [McpInboundClassification.Intent.UnknownNoForeign] at h
+    exact UnknownNoForeignEntries.to_noForeign h
+  | _ => rfl
+
+theorem UnknownNoForeignList.to_noForeign {elements : List Unknown}
+    (h : McpInboundClassification.Intent.UnknownNoForeignList elements) :
+    Unknown.noForeignList elements = true := by
+  cases elements with
+  | nil => rfl
+  | cons head tail =>
+    simp only [McpInboundClassification.Intent.UnknownNoForeignList] at h
+    simp only [Unknown.noForeignList, Bool.and_eq_true]
+    exact ⟨UnknownNoForeign.to_noForeign h.1, UnknownNoForeignList.to_noForeign h.2⟩
+
+theorem UnknownNoForeignEntries.to_noForeign {entries : List (List UInt16 × Unknown)}
+    (h : McpInboundClassification.Intent.UnknownNoForeignEntries entries) :
+    Unknown.noForeignEntries entries = true := by
+  cases entries with
+  | nil => rfl
+  | cons head tail =>
+    rcases head with ⟨_, entryVal⟩
+    simp only [McpInboundClassification.Intent.UnknownNoForeignEntries] at h
+    simp only [Unknown.noForeignEntries, Bool.and_eq_true]
+    exact ⟨UnknownNoForeign.to_noForeign h.1, UnknownNoForeignEntries.to_noForeign h.2⟩
+end
+
 open Iris Iris.InductiveLang Iris.BI Iris.ProgramLogic
 
 section
@@ -114,6 +182,38 @@ theorem isPlainObject.wp_proof :
     wp_pures; imodintro; iapply Hpost
     isplit; · iexact Hafter
     · ipureintro; constructor <;> intro _; exact ⟨entries, rfl⟩; rfl
+
+
+theorem arrayAt_strElem_to_unknownAt {loc : Loc} {strs : List (List UInt16)} :
+    arrayAt (GF := GF) loc DFrac.discard strElem strs ⊢
+      unknownAt (GF := GF) il_val(#(.loc loc)) (.array (strs.map Unknown.string)) := by
+  iintro H
+  iunfold arrayAt at H
+  icases H with ⟨%values, Hcell, Helements⟩
+  iapply (unknownAt_array (GF := GF)).2
+  iexists loc
+  isplitr; · ipureintro; rfl
+  iunfold arrayAt
+  iexists values
+  isplitl [Hcell]; · iexact Hcell
+  have hList : ∀ vs ms, bigSepL2 (fun _ => strElem (GF := GF)) vs ms ⊢
+      bigSepL2 (fun _ => unknownAt (GF := GF)) vs (ms.map Unknown.string) := by
+    intro vs ms
+    induction vs generalizing ms with
+    | nil =>
+      cases ms with
+      | nil => simp [bigSepL2]
+      | cons _ _ => simp [bigSepL2]
+    | cons v vt ih =>
+      cases ms with
+      | nil => simp [bigSepL2]
+      | cons m mt =>
+        simp only [List.map_cons, bigSepL2]
+        iintro ⟨Hv, Hrest⟩
+        isplitl [Hv]
+        · iunfold unknownAt; iexact Hv
+        · iapply ih $$ Hrest
+  iapply hList $$ Helements
 
 end
 
