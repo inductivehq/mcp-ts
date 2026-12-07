@@ -1,6 +1,12 @@
 name = "mcp_ts_sdk"
 defaultTargets = [
   "McpServerMiddleware",
+  "McpMiddlewareNode",
+  "McpMiddlewareExpress",
+  "McpMiddlewareHono",
+  "McpServerEventBus",
+  "McpInboundClassification",
+  "McpProbeClassifier",
 ]
 packagesDir = "../../../inductive/InductiveLean/.lake/packages"
 
@@ -10,3 +16,21 @@ path = "../../../inductive/InductiveLean"
 
 [[lean_lib]]
 name = "McpServerMiddleware"
+
+[[lean_lib]]
+name = "McpMiddlewareNode"
+
+[[lean_lib]]
+name = "McpMiddlewareExpress"
+
+[[lean_lib]]
+name = "McpMiddlewareHono"
+
+[[lean_lib]]
+name = "McpServerEventBus"
+
+[[lean_lib]]
+name = "McpInboundClassification"
+
+[[lean_lib]]
+name = "McpProbeClassifier"

@@ -87,14 +87,15 @@ tsconfig = "packages/core-internal/tsconfig.json"
 out = ".inductive/lean/McpInboundClassification"
 module = "McpInboundClassification"
 external = [
-  "types.guards.isJSONRPCRequest",
-  "types.guards.isJSONRPCNotification",
-  "types.guards.isJSONRPCResultResponse",
-  "types.guards.isJSONRPCErrorResponse",
-  "wire.codec.codecForVersion",
-  "shared.mcpParamHeaders.decodeMcpParamValue",
-  "types.errors.ProtocolError",
-  "types.errors.UnsupportedProtocolVersionError",
+  "src.types.guards.isJSONRPCRequest",
+  "src.types.guards.isJSONRPCNotification",
+  "src.types.guards.isJSONRPCResultResponse",
+  "src.types.guards.isJSONRPCErrorResponse",
+  "src.wire.codec.codecForVersion",
+  "src.wire.codec.WireCodec",
+  "src.shared.mcpParamHeaders.decodeMcpParamValue",
+  "src.types.errors.ProtocolError",
+  "src.types.errors.UnsupportedProtocolVersionError",
 ]
 umbrella = false
 
@@ -109,6 +110,7 @@ module = "McpProbeClassifier"
 external = [
   "Error",
   "«core-internal».wire.codec.codecForVersion",
+  "«core-internal».wire.codec.WireCodec",
   "«core-internal».errors.sdkErrors.SdkError",
   "«core-internal».errors.sdkErrors.SdkHttpError",
   "«core-internal».types.errors.UnsupportedProtocolVersionError",
